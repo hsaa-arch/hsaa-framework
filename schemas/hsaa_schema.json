@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org",
+  "$id": "https://github.com",
+  "title": "HSAA Semantic Vault Node Schema",
+  "type": "object",
+  "required": ["node_id", "tier", "tier_label", "dhatu_root", "sanskrit_sutra", "transliteration", "literal_meaning", "hooks"],
+  "properties": {
+    "node_id": { "type": "string", "minLength": 2 },
+    "tier": { "type": "integer", "minimum": 0, "maximum": 2 },
+    "tier_label": { "type": "string", "enum": ["Sūtra", "Vṛtti", "Bhāṣya"] },
+    "dhatu_root": { "type": "string", "pattern": "^√\\S+" },
+    "sanskrit_sutra": { "type": "string", "pattern": "[\\u0900-\\u097F]" },
+    "transliteration": { "type": "string" },
+    "literal_meaning": { "type": "string" },
+    "hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sanskrit_stem", "transliteration", "concept", "target_node_id"],
+        "properties": {
+          "sanskrit_stem": { "type": "string" },
+          "transliteration": { "type": "string" },
+          "concept": { "type": "string" },
+          "target_node_id": { "type": "string" }
+        }
+      }
+    }
+  }
+}
