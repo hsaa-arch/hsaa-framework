@@ -1,0 +1,39 @@
+[
+  {
+    "node_id": "qc_t0_root",
+    "tier": 0,
+    "tier_label": "Sūtra",
+    "dhatu_root": "√gaṇ (to compute)",
+    "sanskrit_sutra": "सूक्ष्मकणः युगपत्-द्विभाव-सम्बन्धाभ्यां जटिलगणनां शीघ्रं साधयति।",
+    "transliteration": "Sūkṣma-kaṇaḥ yugapat-dvibhāva-sambandhābhyāṃ jaṭila-gaṇanāṃ śīghraṃ sādhayati.",
+    "literal_meaning": "A subatomic particle, via simultaneous dual-state and entanglement, swiftly accomplishes complex computation.",
+    "hooks": [
+      {
+        "sanskrit_stem": "युगपत्-द्विभाव",
+        "transliteration": "Yugapat-dvibhāva",
+        "concept": "Quantum Superposition",
+        "target_node_id": "qc_t1_superposition"
+      }
+    ]
+  },
+  {
+    "node_id": "qc_t1_superposition",
+    "tier": 1,
+    "tier_label": "Vṛtti",
+    "dhatu_root": "√sthā (to exist / stand)",
+    "sanskrit_sutra": "अमापितः सूक्ष्मकणः एकस्मिन् एव काले उभयोः स्थित्योः तिष्ठति।",
+    "transliteration": "Amāpitaḥ sūkṣma-kaṇaḥ ekasmin eva kāle ubhayoḥ sthityoḥ tiṣṭhati.",
+    "literal_meaning": "An unmeasured subatomic particle exists in both states at the very same time.",
+    "hooks": []
+  },
+  {
+    "node_id": "ai_t0_root",
+    "tier": 0,
+    "tier_label": "Sūtra",
+    "dhatu_root": "√budh (to awaken / know)",
+    "sanskrit_sutra": "कृतकबुद्धिः सूत्र-सञ्चय-तर्कबलात् ज्ञानं संरक्षति।",
+    "transliteration": "Kṛtaka-buddhiḥ sūtra-sañcaya-tarka-balāt jñānaṃ saṃrakṣati.",
+    "literal_meaning": "Artificial intelligence preserves knowledge through aphoristic compression and deterministic logic.",
+    "hooks": []
+  }
+]
