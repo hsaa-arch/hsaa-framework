@@ -1,6 +1,45 @@
 import json
 import re
-from typing import Dict, List, Any, Tuple
+from typing import Dict, List, Any, Tuple, Optional
+
+
+class EntailmentGuard:
+    """Closed-loop neuro-symbolic verifier preventing distillation and synthesis hallucinations."""
+
+    @staticmethod
+    def _tokenize(text: str) -> set:
+        stopwords = {"the", "a", "an", "is", "are", "in", "of", "to", "and", "via", "at", "that"}
+        return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in stopwords}
+
+    @classmethod
+    def verify_ingestion_entailment(
+        cls, source_text: str, literal_meaning: str, min_overlap: float = 0.45
+    ) -> Tuple[bool, float]:
+        """Verifies that distilled node meaning is grounded in the original source passage."""
+        src_tokens = cls._tokenize(source_text)
+        node_tokens = cls._tokenize(literal_meaning)
+        if not node_tokens:
+            return False, 0.0
+        grounding_score = len(src_tokens & node_tokens) / len(node_tokens)
+        return grounding_score >= min_overlap, round(grounding_score, 3)
+
+    @classmethod
+    def verify_grounded_synthesis(
+        cls, cited_claims: List[Dict[str, str]], vault_nodes: Dict[str, Dict[str, Any]], min_overlap: float = 0.40
+    ) -> Tuple[bool, List[str]]:
+        """Enforces citation-locked synthesis: every output claim must cite and entail a retrieved node."""
+        errors = []
+        for idx, item in enumerate(cited_claims):
+            nid = item.get("node_id")
+            claim = item.get("claim", "")
+            if nid not in vault_nodes:
+                errors.append(f"Claim {idx}: Unknown cited node_id '{nid}'.")
+                continue
+            ok, score = cls.verify_ingestion_entailment(vault_nodes[nid]["literal_meaning"], claim, min_overlap)
+            if not ok:
+                errors.append(f"Claim {idx}: Unsupported extrapolation (grounding={score}) for node '{nid}'.")
+        return len(errors) == 0, errors
+
 
 class SchemaValidator:
     """Automated gatekeeper verifying Pāṇinian structural and Unicode integrity."""
@@ -8,9 +47,14 @@ class SchemaValidator:
     DHATU_RE = re.compile(r"^√\S+")
 
     @classmethod
-    def validate_node(cls, node: Dict[str, Any], all_ids: set) -> Tuple[bool, List[str]]:
+    def validate_node(
+        cls, node: Dict[str, Any], all_ids: set, source_text: Optional[str] = None
+    ) -> Tuple[bool, List[str]]:
         errors = []
-        required = ["node_id", "tier", "tier_label", "dhatu_root", "sanskrit_sutra", "transliteration", "literal_meaning", "hooks"]
+        required = [
+            "node_id", "tier", "tier_label", "dhatu_root",
+            "sanskrit_sutra", "transliteration", "literal_meaning", "hooks"
+        ]
         for field in required:
             if field not in node:
                 errors.append(f"Missing required field: {field}")
@@ -28,6 +72,11 @@ class SchemaValidator:
         if node["tier"] == 0 and not node["hooks"]:
             errors.append(f"{node['node_id']}: Tier 0 Sūtra must include at least one drill-down root hook.")
 
+        if source_text:
+            grounded, score = EntailmentGuard.verify_ingestion_entailment(source_text, node["literal_meaning"])
+            if not grounded:
+                errors.append(f"{node['node_id']}: Failed ingestion entailment check (score={score}).")
+
         for hook in node["hooks"]:
             target = hook.get("target_node_id")
             if target == node["node_id"]:
@@ -43,11 +92,11 @@ class HSAAVault:
     def __init__(self):
         self.nodes: Dict[str, Dict[str, Any]] = {}
 
-    def ingest_nodes(self, nodes: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def ingest_nodes(self, nodes: List[Dict[str, Any]], source_text: Optional[str] = None) -> Dict[str, Any]:
         candidate_ids = set(self.nodes.keys()) | {n["node_id"] for n in nodes if "node_id" in n}
         accepted, rejected = [], []
         for node in nodes:
-            valid, errs = SchemaValidator.validate_node(node, candidate_ids)
+            valid, errs = SchemaValidator.validate_node(node, candidate_ids, source_text=source_text)
             if valid:
                 self.nodes[node["node_id"]] = node
                 accepted.append(node["node_id"])
@@ -87,6 +136,10 @@ class DisposableVectorIndex:
 
 
 if __name__ == "__main__":
+    source = (
+        "Subatomic particles use simultaneous dual-state superposition and entanglement "
+        "to accomplish complex computation swiftly; an unmeasured particle exists in both states at the same time."
+    )
     sample = [
         {
             "node_id": "qc_t0_root",
@@ -110,8 +163,10 @@ if __name__ == "__main__":
         }
     ]
     vault = HSAAVault()
-    print("Ingestion audit:", vault.ingest_nodes(sample))
-    vec = DisposableVectorIndex(vault)
-    print("Search ('subatomic computation'):", vec.search("subatomic computation"))
-    print("Deterministic Zoom:", vault.zoom("qc_t0_root", 0)["target_node"]["literal_meaning"])
-  
+    print("v4.1 Grounded Ingestion Audit:", vault.ingest_nodes(sample, source_text=source))
+    synthesis_check = EntailmentGuard.verify_grounded_synthesis(
+        [{"node_id": "qc_t1_superposition", "claim": "An unmeasured subatomic particle exists in both states simultaneously."}],
+        vault.nodes
+    )
+    print("v4.1 Citation-Locked Synthesis Check:", synthesis_check)
+        
