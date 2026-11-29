@@ -1,0 +1,48 @@
+openapi: 3.1.0
+info:
+  title: HSAA Neuro-Symbolic Archival API
+  version: 4.0.0
+  description: REST microservice for Pāṇinian Sanskrit semantic vault ingestion, disposable vector search, and deterministic root-hook traversal.
+paths:
+  /ingest:
+    post:
+      summary: Validate and ingest Pāṇinian semantic nodes into the vault
+      responses:
+        "200":
+          description: Ingestion audit summary
+  /query:
+    get:
+      summary: Search Tier-0 Sūtra seeds via disposable vector index
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Top matching Tier-0 nodes
+  /nodes/{node_id}/zoom/{hook_index}:
+    get:
+      summary: Deterministically traverse a symbolic root hook to a deeper tier
+      parameters:
+        - name: node_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: hook_index
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Target child node
+  /audit:
+    get:
+      summary: Return vault node count and Tier-0 index status
+      responses:
+        "200":
+          description: System metrics
+          
