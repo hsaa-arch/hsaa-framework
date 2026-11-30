@@ -22,7 +22,12 @@ def test_frontier_coprocessor_closed_loop_and_human_governance():
 
     wb_bad = bridge.commit_verified_synthesis("hallucinated_claim", "Jezero habitat regolith shielding simulation shows 180 mSv annual dose.", "Mars has breathable oxygen oceans on the surface.", "multiplanet_human_survivability", ["mars"], operator_id="op_1")
     assert wb_bad["committed"] is False
+    code_ok = bridge.verify_and_commit_code("dose_fn", "Dose estimator", "def estimate_dose(m): return 180.0 / max(m, 1)", operator_id="op_1")
+    assert code_ok["committed"] is True
 
+    code_bad = bridge.verify_and_commit_code("bad_fn", "Unsafe script", "import os; os.system('rm -rf /')", operator_id="op_1")
+    assert code_bad["committed"] is False
+    
     with pytest.raises(PermissionError):
         bridge.prepare_reasoning_packet("task_1_obs", "Autonomous unapproved query", operator_id=None, approved=False)
         
