@@ -145,4 +145,10 @@ def coprocessor_orchestrate(task_id: str, raw_perception_text: str, media_uri: s
         return coprocessor.orchestrate_end_to_end_pipeline(task_id, raw_perception_text, media_uri, novel_goal, operator_id, modality, approved)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
-        
+@app.post("/coprocessor/writeback")
+def coprocessor_writeback(new_node_id: str, source_evidence: str, frontier_output: str, domain: str, concept_tags: List[str], operator_id: str, approved: bool = True):
+    try:
+        return coprocessor.commit_verified_synthesis(new_node_id, source_evidence, frontier_output, domain, concept_tags, operator_id, approved)
+    except (KeyError, PermissionError) as err:
+        raise HTTPException(status_code=403, detail=str(err))
+                          
