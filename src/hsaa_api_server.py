@@ -128,4 +128,15 @@ def audit():
         "canonical_dhatu_roots": len(DhatuOntology.CANONICAL_ROOTS),
         "vector_backend": vec_index.backend,
     }
-    
+from src.hsaa_frontier_coprocessor import FrontierCoProcessorBridge
+
+coprocessor = FrontierCoProcessorBridge(vault)
+
+
+@app.post("/coprocessor/reasoning")
+def coprocessor_reasoning(anchor_node_id: str, question: str, operator_id: str, approved: bool = True):
+    try:
+        return coprocessor.prepare_reasoning_packet(anchor_node_id, question, operator_id, approved)
+    except (KeyError, PermissionError) as err:
+        raise HTTPException(status_code=403, detail=str(err))
+        
