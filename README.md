@@ -20,6 +20,8 @@
 | **`src/hsaa_cyber_defense.py`** | Defensive cybersecurity & IP shield (`zero_trust_architecture`, `privacy_by_design_pii_protection`, `intellectual_property_and_digital_assets`, `active_threat_containment_and_soc`, `cryptographic_hygiene`) with automatic PII redaction and non-bypassable `CyberSafetyAndPrivacyGuard`. |
 | **`src/hsaa_human_control.py`** | Non-bypassable `HumanControlGovernanceGuard` enforcing explicit human instruction approval, blocking autonomous free-will drift, and providing an immediate human emergency kill-switch (`emergency_halt()`). |
 | **`src/hsaa_omni_root.py`** | Unified `UniversalOmniRootMesh` combining Zero-Schema ingestion, Image & Video-Frame OCR token roots, emergent `√dhātu` meta-root synthesis, and bounded `O(1)` full-nuance cross-domain jumps. |
+| **`src/hsaa_frontier_coprocessor.py`** | Human-governed `FrontierCoProcessorBridge` feeding verified `OmniRoot` packets to frontier models for multi-step reasoning, code generation, scientific synthesis, and single-pass perception caching. |
+
 | **`src/distill_pipeline.py`** | Cost-optimized `Qwen-2.5-7B` / `Llama-3-8B` batch extractor with frontier LLM escalation only on validation rejections. |
 | **`src/hsaa_api_server.py` & `app.py`** | FastAPI production microservice + 5-tab Gradio interactive browser explorer. |
 
