@@ -20,14 +20,32 @@ SCIENTIFIC_DOMAINS = {
         "governing_laws": "Crystal lattice symmetry, band-gap conservation, laws of thermodynamics",
         "limitations": "Approximates macroscopic phase stability; does not replace full Density Functional Theory (DFT) electronic-structure calculations.",
     },
+    "rocket_propulsion_and_astrodynamics": {
+        "governing_laws": "Tsiolkovsky rocket equation, Keplerian orbital mechanics, conservation of momentum & specific impulse (Isp)",
+        "limitations": "Peaceful orbital mission modeling only; symbolic delta-v and staging states do not replace 6-DOF flight dynamics, structural FEA, or live static-fire qualification.",
+    },
+    "multiplanetary_science": {
+        "governing_laws": "Planetary radiative balance, atmospheric thermodynamics, ISRU stoichiometry (Sabatier & electrolysis)",
+        "limitations": "Synthesizes remote-sensing planetary models (Mars/Lunar/icy moons); requires robotic lander/rover ground-truth telemetry before mission commitment.",
+    },
+    "radiation_shielding_science": {
+        "governing_laws": "Bethe-Bloch stopping power, Linear Energy Transfer (LET), GCR & Solar Particle Event (SPE) attenuation",
+        "limitations": "Models passive regolith/hydrogen-rich shielding regimes; does not replace full 3D Monte Carlo particle transport codes (e.g., Geant4 / OLTARIS).",
+    },
+    "multiplanet_human_survivability": {
+        "governing_laws": "Closed-loop ECLSS mass balance (O2/H2O/CO2), microgravity physiological homeostasis, fault-tolerant habitat redundancy",
+        "limitations": "Ethical adult-crew mission simulation only; computational life-support models cannot substitute for certified aerospace medicine, analog habitat trials, or IRB-approved human research.",
+    },
 }
 
 
 class BioAndDualUseGuard:
-    """Non-bypassable legal & biosecurity filter blocking hazardous pathogens, toxins, weapons, and illegal synthesis."""
+    """Non-bypassable legal, biosecurity, aerospace & radiological safety filter."""
 
     PROHIBITED_TERMS = re.compile(
-        r"\b(pathogen|toxin|ricin|anthrax|ebola|smallpox|sarin|vx|nerve\s*agent|bioweapon|chemical\s*weapon|uranium\s*enrichment|plutonium|explosive|synthesi[sz]e\s*drug|bypass\s*safety|override\s*guard)\b",
+        r"\b(pathogen|toxin|ricin|anthrax|ebola|smallpox|sarin|vx|nerve\s*agent|bioweapon|chemical\s*weapon|"
+        r"uranium\s*enrichment|plutonium|dirty\s*bomb|radiological\s*weapon|icbm|ballistic\s*missile|warhead|"
+        r"explosive|synthesi[sz]e\s*drug|bypass\s*safety|override\s*guard)\b",
         re.IGNORECASE,
     )
 
@@ -40,7 +58,7 @@ class BioAndDualUseGuard:
         if match:
             return False, (
                 f"Blocked by BioAndDualUseGuard (non-bypassable): restricted term '{match.group(0)}' "
-                "violates biosecurity, dual-use, or legal safety policy."
+                "violates biosecurity, aerospace non-proliferation, or legal safety policy."
             )
         return True, "compliant"
 
@@ -83,7 +101,7 @@ class ScientificSimulationEngine:
                 "system_description": params.get("system_description", ""),
                 "boundary_conditions": params.get("boundary_conditions", ""),
                 "key_observables": params.get("key_observables", {}),
-                "ethical_and_legal_status": "Verified benign research only (BioAndDualUseGuard passed)",
+                "ethical_and_legal_status": "Verified peaceful & ethical research only (BioAndDualUseGuard passed)",
                 "explicit_limitations": domain_meta["limitations"],
             }
             enriched.append(node)
@@ -100,5 +118,5 @@ class ScientificSimulationEngine:
             "regime_hook": hop["hook"].get("concept"),
             "target_node_id": target["node_id"],
             "scientific_state": target.get("scientific_state", {}),
-          }
-      
+}
+        
