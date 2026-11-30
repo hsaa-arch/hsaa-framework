@@ -74,6 +74,6 @@ If you use or build upon HSAA in your research or systems work, please cite:
       title   = {HSAA: Hierarchical Semantic Archival Architecture},
       year    = {2026},
       version = {5.1.0},
-      url     = {https://github.com}
+      url     = {https://github.com/hsaa-arch/hsaa-framework}
     }
     
