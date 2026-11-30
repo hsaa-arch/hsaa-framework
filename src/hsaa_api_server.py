@@ -139,4 +139,10 @@ def coprocessor_reasoning(anchor_node_id: str, question: str, operator_id: str, 
         return coprocessor.prepare_reasoning_packet(anchor_node_id, question, operator_id, approved)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
+@app.post("/coprocessor/orchestrate")
+def coprocessor_orchestrate(task_id: str, raw_perception_text: str, media_uri: str, novel_goal: str, operator_id: str, modality: str = "multimodal_neural", approved: bool = True):
+    try:
+        return coprocessor.orchestrate_end_to_end_pipeline(task_id, raw_perception_text, media_uri, novel_goal, operator_id, modality, approved)
+    except (KeyError, PermissionError) as err:
+        raise HTTPException(status_code=403, detail=str(err))
         
