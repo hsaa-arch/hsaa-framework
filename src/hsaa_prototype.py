@@ -1,12 +1,18 @@
 import hashlib
 import json
 import re
-from typing import Dict, List, Any, Tuple, Optional
+import time
+from typing import Dict, List, Any, Tuple, Optional, Callable
 
 try:
     import numpy as np
 except ImportError:  # pragma: no cover
     np = None
+
+try:
+    import faiss
+except ImportError:  # pragma: no cover
+    faiss = None
 
 try:
     from sentence_transformers import SentenceTransformer
@@ -126,15 +132,19 @@ class HSAAVault:
 
 
 class DisposableVectorIndex:
-    """Layer B (v4.2): Disposable Dense Neural Embedding Index over Tier-0 Sūtras."""
-    def __init__(self, vault: HSAAVault, model_name: str = "all-MiniLM-L6-v2", dim: int = 384):
+    """Layer B (v5.0): Billion-Scale Disposable ANN Index (FAISS HNSW + Dense Embeddings)."""
+    def __init__(self, vault: HSAAVault, model_name: str = "all-MiniLM-L6-v2", dim: int = 384, hnsw_m: int = 32):
         self.vault = vault
         self.model_name = model_name
         self.dim = dim
+        self.hnsw_m = hnsw_m
         self.encoder = SentenceTransformer(model_name) if SentenceTransformer is not None else None
-        self.backend = f"sentence-transformers:{model_name}" if self.encoder else f"hashed-dense-l2:{dim}d"
+        self.ann_engine = "faiss-hnsw" if (faiss is not None and np is not None) else "dense-exact-l2"
+        enc_label = f"sentence-transformers:{model_name}" if self.encoder else f"hashed-dense-l2:{dim}d"
+        self.backend = f"{self.ann_engine}+{enc_label}"
         self.node_ids: List[str] = []
         self.vectors: List[List[float]] = []
+        self.faiss_index = None
         self.rebuild()
 
     def _embed(self, texts: List[str]) -> List[List[float]]:
@@ -163,6 +173,7 @@ class DisposableVectorIndex:
     def rebuild(self):
         self.node_ids.clear()
         self.vectors.clear()
+        self.faiss_index = None
         tier0_items = [
             (nid, f"{node['literal_meaning']} | {node['dhatu_root']}")
             for nid, node in self.vault.nodes.items()
@@ -172,11 +183,25 @@ class DisposableVectorIndex:
             return
         self.node_ids = [nid for nid, _ in tier0_items]
         self.vectors = self._embed([txt for _, txt in tier0_items])
+        if faiss is not None and np is not None:
+            mat = np.array(self.vectors, dtype="float32")
+            index = faiss.IndexHNSWFlat(mat.shape[1], self.hnsw_m, faiss.METRIC_INNER_PRODUCT)
+            index.add(mat)
+            self.faiss_index = index
 
     def search(self, query: str, top_k: int = 3) -> List[Tuple[str, float]]:
         if not self.node_ids:
             return []
         q_vec = self._embed([query])[0]
+        if self.faiss_index is not None and np is not None:
+            q_mat = np.array([q_vec], dtype="float32")
+            k = min(top_k, len(self.node_ids))
+            scores, indices = self.faiss_index.search(q_mat, k)
+            return [
+                (self.node_ids[idx], round(float(sc), 4))
+                for sc, idx in zip(scores[0], indices[0])
+                if idx != -1 and sc > 0.0
+            ]
         scored = [
             (nid, round(self._cosine_sim(q_vec, vec), 4))
             for nid, vec in zip(self.node_ids, self.vectors)
@@ -185,35 +210,24 @@ class DisposableVectorIndex:
         return [item for item in scored[:top_k] if item[1] > 0.0]
 
 
-if __name__ == "__main__":
-    source = (
-        "Subatomic particles use simultaneous dual-state superposition and entanglement "
-        "to accomplish complex computation swiftly; an unmeasured particle exists in both states at the same time."
-    )
-    sample = [
-        {
-            "node_id": "qc_t0_root",
-            "tier": 0,
-            "tier_label": "Sūtra",
-            "dhatu_root": "√gaṇ (to compute)",
-            "sanskrit_sutra": "सूक्ष्मकणः युगपत्-द्विभाव-सम्बन्धाभ्यां जटिलगणनां शीघ्रं साधयति।",
-            "transliteration": "Sūkṣma-kaṇaḥ yugapat-dvibhāva-sambandhābhyāṃ jaṭila-gaṇanāṃ śīghraṃ sādhayati.",
-            "literal_meaning": "A subatomic particle, via simultaneous dual-state and entanglement, swiftly accomplishes complex computation.",
-            "hooks": [{"sanskrit_stem": "युगपत्-द्विभाव", "transliteration": "Yugapat-dvibhāva", "concept": "Superposition", "target_node_id": "qc_t1_superposition"}]
-        },
-        {
-            "node_id": "qc_t1_superposition",
-            "tier": 1,
-            "tier_label": "Vṛtti",
-            "dhatu_root": "√sthā (to exist / stand)",
-            "sanskrit_sutra": "अमापितः सूक्ष्मकणः एकस्मिन् एव काले उभयोः स्थित्योः तिष्ठति।",
-            "transliteration": "Amāpitaḥ sūkṣma-kaṇaḥ ekasmin eva kāle ubhayoḥ sthityoḥ tiṣṭhati.",
-            "literal_meaning": "An unmeasured subatomic particle exists in both states at the very same time.",
-            "hooks": []
-        }
-    ]
-    vault = HSAAVault()
-    print("v4.2 Grounded Ingestion:", vault.ingest_nodes(sample, source_text=source))
-    index = DisposableVectorIndex(vault)
-    print("v4.2 Dense Vector Backend:", index.backend)
-    print("v4.2 Cosine Search Hits:", index.search("quantum computation superposition"))
+class TieredDistillationRouter:
+    """Cost-optimized batch distiller: 7B local extraction first, frontier LLM only on rejections."""
+    def __init__(self, vault: HSAAVault, vec_index: DisposableVectorIndex):
+        self.vault = vault
+        self.vec_index = vec_index
+
+    def distill_batch(
+        self,
+        passages: List[Dict[str, str]],
+        small_model_fn: Callable[[str], List[Dict[str, Any]]],
+        frontier_model_fn: Optional[Callable[[str, List[str]], List[Dict[str, Any]]]] = None,
+    ) -> Dict[str, Any]:
+        stats = {"total_passages": len(passages), "small_model_accepted": 0, "frontier_escalated": 0, "rejected": []}
+        for item in passages:
+            src = item["text"]
+            draft_nodes = small_model_fn(src)
+            res = self.vault.ingest_nodes(draft_nodes, source_text=src)
+            if not res["rejected"]:
+                stats["small_model_accepted"] += 1
+            elif frontier_model_fn is not None:
+                    
