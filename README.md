@@ -18,6 +18,8 @@
 | **`src/hsaa_world_engine.py`** | Multi-dimensional world modeling (`2D_flat`, `3D_spatial`, `4D_spatiotemporal`, `VR_immersive`, `quantum_branching`, `mythic_astral`) with causal character action and surrounding environment responses. |
 | **`src/hsaa_scientific_sim.py`** | Safe simulation memory across 8 domains (`fluid_dynamics`, `quantum_physics`, `biomolecular_research`, `materials_and_thermodynamics`, `rocket_propulsion_and_astrodynamics`, `multiplanetary_science`, `radiation_shielding_science`, `multiplanet_human_survivability`) with non-bypassable `BioAndDualUseGuard` and mandatory limitation disclosures. |
 | **`src/hsaa_cyber_defense.py`** | Defensive cybersecurity & IP shield (`zero_trust_architecture`, `privacy_by_design_pii_protection`, `intellectual_property_and_digital_assets`, `active_threat_containment_and_soc`, `cryptographic_hygiene`) with automatic PII redaction and non-bypassable `CyberSafetyAndPrivacyGuard`. |
+| **`src/hsaa_human_control.py`** | Non-bypassable `HumanControlGovernanceGuard` enforcing explicit human instruction approval, blocking autonomous free-will drift, and providing an immediate human emergency kill-switch (`emergency_halt()`). |
+
 | **`src/distill_pipeline.py`** | Cost-optimized `Qwen-2.5-7B` / `Llama-3-8B` batch extractor with frontier LLM escalation only on validation rejections. |
 | **`src/hsaa_api_server.py` & `app.py`** | FastAPI production microservice + 5-tab Gradio interactive browser explorer. |
 
