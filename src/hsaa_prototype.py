@@ -1,6 +1,17 @@
+import hashlib
 import json
 import re
 from typing import Dict, List, Any, Tuple, Optional
+
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover
+    np = None
+
+try:
+    from sentence_transformers import SentenceTransformer
+except ImportError:  # pragma: no cover
+    SentenceTransformer = None
 
 
 class EntailmentGuard:
@@ -115,24 +126,63 @@ class HSAAVault:
 
 
 class DisposableVectorIndex:
-    """Layer B: Lightweight disposable lexical/vector search index over Tier-0 Sūtras."""
-    def __init__(self, vault: HSAAVault):
+    """Layer B (v4.2): Disposable Dense Neural Embedding Index over Tier-0 Sūtras."""
+    def __init__(self, vault: HSAAVault, model_name: str = "all-MiniLM-L6-v2", dim: int = 384):
         self.vault = vault
-        self.index: Dict[str, set] = {}
+        self.model_name = model_name
+        self.dim = dim
+        self.encoder = SentenceTransformer(model_name) if SentenceTransformer is not None else None
+        self.backend = f"sentence-transformers:{model_name}" if self.encoder else f"hashed-dense-l2:{dim}d"
+        self.node_ids: List[str] = []
+        self.vectors: List[List[float]] = []
         self.rebuild()
 
-    def rebuild(self):
-        self.index.clear()
-        for nid, node in self.vault.nodes.items():
-            if node["tier"] == 0:
-                text = f"{node['literal_meaning']} {node['transliteration']}".lower()
-                self.index[nid] = set(re.findall(r"[a-z]+", text))
+    def _embed(self, texts: List[str]) -> List[List[float]]:
+        if self.encoder is not None:
+            embs = self.encoder.encode(texts, normalize_embeddings=True)
+            return embs.tolist()
+        result = []
+        for text in texts:
+            vec = [0.0] * self.dim
+            tokens = re.findall(r"[a-z0-9]+", text.lower())
+            for tok in tokens:
+                digest = hashlib.sha256(tok.encode("utf-8")).digest()
+                idx = int.from_bytes(digest[:4], "big") % self.dim
+                sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+                vec[idx] += sign
+            norm = sum(v * v for v in vec) ** 0.5
+            result.append([v / norm for v in vec] if norm > 0 else vec)
+        return result
 
-    def search(self, query: str, top_k: int = 3) -> List[Tuple[str, int]]:
-        q_tokens = set(re.findall(r"[a-z]+", query.lower()))
-        scored = [(nid, len(q_tokens & tokens)) for nid, tokens in self.index.items()]
+    @staticmethod
+    def _cosine_sim(a: List[float], b: List[float]) -> float:
+        if np is not None:
+            return float(np.dot(a, b))
+        return sum(x * y for x, y in zip(a, b))
+
+    def rebuild(self):
+        self.node_ids.clear()
+        self.vectors.clear()
+        tier0_items = [
+            (nid, f"{node['literal_meaning']} | {node['dhatu_root']}")
+            for nid, node in self.vault.nodes.items()
+            if node["tier"] == 0
+        ]
+        if not tier0_items:
+            return
+        self.node_ids = [nid for nid, _ in tier0_items]
+        self.vectors = self._embed([txt for _, txt in tier0_items])
+
+    def search(self, query: str, top_k: int = 3) -> List[Tuple[str, float]]:
+        if not self.node_ids:
+            return []
+        q_vec = self._embed([query])[0]
+        scored = [
+            (nid, round(self._cosine_sim(q_vec, vec), 4))
+            for nid, vec in zip(self.node_ids, self.vectors)
+        ]
         scored.sort(key=lambda x: x[1], reverse=True)
-        return [item for item in scored[:top_k] if item[1] > 0]
+        return [item for item in scored[:top_k] if item[1] > 0.0]
 
 
 if __name__ == "__main__":
@@ -163,10 +213,7 @@ if __name__ == "__main__":
         }
     ]
     vault = HSAAVault()
-    print("v4.1 Grounded Ingestion Audit:", vault.ingest_nodes(sample, source_text=source))
-    synthesis_check = EntailmentGuard.verify_grounded_synthesis(
-        [{"node_id": "qc_t1_superposition", "claim": "An unmeasured subatomic particle exists in both states simultaneously."}],
-        vault.nodes
-    )
-    print("v4.1 Citation-Locked Synthesis Check:", synthesis_check)
-        
+    print("v4.2 Grounded Ingestion:", vault.ingest_nodes(sample, source_text=source))
+    index = DisposableVectorIndex(vault)
+    print("v4.2 Dense Vector Backend:", index.backend)
+    print("v4.2 Cosine Search Hits:", index.search("quantum computation superposition"))
