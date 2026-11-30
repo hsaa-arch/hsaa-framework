@@ -17,11 +17,11 @@ def test_frontier_coprocessor_closed_loop_and_human_governance():
     assert flow["human_verified"] is True
     assert flow["frontier_generalization_brief"]["context_nodes_count"] >= 2
 
-    code_ctx = bridge.prepare_code_context(["sim_1"], "Write dose estimator function", operator_id="op_1")
-    assert len(code_ctx["verified_contracts"]) == 1
+    wb_ok = bridge.commit_verified_synthesis("verified_conclusion", "Jezero habitat regolith shielding simulation shows 180 mSv annual dose.", "Habitat regolith shielding keeps annual dose around 180 mSv.", "multiplanet_human_survivability", ["regolith", "dose"], operator_id="op_1")
+    assert wb_ok["committed"] is True
 
-    sci = bridge.synthesize_scientific_hypothesis("meta_sci", "multiplanet_human_survivability", ["task_1_obs", "sim_1"], "Regolith shielding optimization", operator_id="op_1")
-    assert "explicit_limitations" in sci
+    wb_bad = bridge.commit_verified_synthesis("hallucinated_claim", "Jezero habitat regolith shielding simulation shows 180 mSv annual dose.", "Mars has breathable oxygen oceans on the surface.", "multiplanet_human_survivability", ["mars"], operator_id="op_1")
+    assert wb_bad["committed"] is False
 
     with pytest.raises(PermissionError):
         bridge.prepare_reasoning_packet("task_1_obs", "Autonomous unapproved query", operator_id=None, approved=False)
