@@ -72,4 +72,17 @@ class FrontierCoProcessorBridge:
             return {"committed": False, "entailment_score": score, "reason": "Rejected by DeBERTa NLI write-back guard: output not grounded in source evidence."}
         root_info = self.mesh.ingest_as_omni_root(new_node_id, frontier_output, domain=domain, concept_tags=concept_tags)
         return {"committed": True, "entailment_score": score, "omni_root": root_info}
+    def verify_and_commit_code(self, code_node_id: str, task_spec: str, generated_code: str, operator_id: str, approved: bool = True) -> Dict[str, Any]:
+        """AST-validates frontier-generated Python code and blocks unsafe execution calls before OmniRoot write-back."""
+        import ast
+        self._guard(f"{task_spec} {generated_code}", operator_id, approved)
+        banned = ("os.system(", "subprocess.", "eval(", "exec(", "__import__(")
+        if any(tok in generated_code for tok in banned):
+            return {"committed": False, "reason": "Blocked unsafe code execution primitive."}
+        try:
+            ast.parse(generated_code)
+        except SyntaxError as err:
+            return {"committed": False, "reason": f"SyntaxError: {err.msg}"}
+        root_info = self.mesh.ingest_as_omni_root(code_node_id, generated_code, domain="verified_code", concept_tags=["code", "verified"])
+        return {"committed": True, "ast_valid": True, "omni_root": root_info}
         
