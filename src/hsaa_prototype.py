@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import sqlite3
 import time
 from typing import Dict, List, Any, Tuple, Optional, Callable
 
@@ -18,6 +19,41 @@ try:
     from sentence_transformers import SentenceTransformer
 except ImportError:  # pragma: no cover
     SentenceTransformer = None
+
+
+class DhatuOntology:
+    """Canonical concept-to-dhātu lookup registry preventing root drift across distributed distillers."""
+
+    CANONICAL_ROOTS: Dict[str, str] = {
+        "compute": "√gaṇ (to compute)",
+        "algorithm": "√gaṇ (to compute)",
+        "quantum": "√gaṇ (to compute)",
+        "state": "√sthā (to exist / stand)",
+        "superposition": "√sthā (to exist / stand)",
+        "stability": "√sthā (to exist / stand)",
+        "knowledge": "√budh (to awaken / know)",
+        "ai": "√budh (to awaken / know)",
+        "intelligence": "√budh (to awaken / know)",
+        "memory": "√smṛ (to remember / retain)",
+        "archive": "√smṛ (to remember / retain)",
+        "preserve": "√rakṣ (to protect / preserve)",
+        "security": "√rakṣ (to protect / preserve)",
+        "transform": "√kṛ (to do / transform)",
+        "energy": "√kṛ (to do / transform)",
+        "network": "√vah (to carry / transmit)",
+        "communication": "√vah (to carry / transmit)",
+        "genetics": "√jan (to generate / originate)",
+        "evolution": "√jan (to generate / originate)",
+    }
+
+    @classmethod
+    def canonicalize(cls, dhatu_root: str, concept_hint: str = "") -> str:
+        """Maps domain concepts or loose roots to a standardized canonical √dhātu entry."""
+        hint_tokens = re.findall(r"[a-z]+", f"{dhatu_root} {concept_hint}".lower())
+        for tok in hint_tokens:
+            if tok in cls.CANONICAL_ROOTS:
+                return cls.CANONICAL_ROOTS[tok]
+        return dhatu_root.strip()
 
 
 class EntailmentGuard:
@@ -105,17 +141,51 @@ class SchemaValidator:
 
 
 class HSAAVault:
-    """Layer A: Permanent Pāṇinian Symbolic Core."""
-    def __init__(self):
+    """Layer A (v5.1): Persistent WAL Key-Value Pāṇinian Symbolic Core."""
+    def __init__(self, db_path: Optional[str] = None):
+        self.db_path = db_path
         self.nodes: Dict[str, Dict[str, Any]] = {}
+        self._conn: Optional[sqlite3.Connection] = None
+        if db_path:
+            self._conn = sqlite3.connect(db_path, check_same_thread=False)
+            self._conn.execute("PRAGMA journal_mode=WAL;")
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS hsaa_kv (node_id TEXT PRIMARY KEY, payload TEXT NOT NULL)"
+            )
+            self._conn.commit()
+            self._load_from_disk()
 
-    def ingest_nodes(self, nodes: List[Dict[str, Any]], source_text: Optional[str] = None) -> Dict[str, Any]:
+    def _load_from_disk(self):
+        if self._conn is None:
+            return
+        cur = self._conn.execute("SELECT node_id, payload FROM hsaa_kv")
+        for nid, raw in cur.fetchall():
+            self.nodes[nid] = json.loads(raw)
+
+    def _persist_node(self, node: Dict[str, Any]):
+        if self._conn is None:
+            return
+        self._conn.execute(
+            "INSERT OR REPLACE INTO hsaa_kv (node_id, payload) VALUES (?, ?)",
+            (node["node_id"], json.dumps(node, ensure_ascii=False)),
+        )
+        self._conn.commit()
+
+    def ingest_nodes(
+        self, nodes: List[Dict[str, Any]], source_text: Optional[str] = None, normalize_dhatu: bool = True
+    ) -> Dict[str, Any]:
         candidate_ids = set(self.nodes.keys()) | {n["node_id"] for n in nodes if "node_id" in n}
         accepted, rejected = [], []
-        for node in nodes:
+        for raw_node in nodes:
+            node = dict(raw_node)
+            if normalize_dhatu and "dhatu_root" in node:
+                node["dhatu_root"] = DhatuOntology.canonicalize(
+                    node["dhatu_root"], node.get("literal_meaning", "")
+                )
             valid, errs = SchemaValidator.validate_node(node, candidate_ids, source_text=source_text)
             if valid:
                 self.nodes[node["node_id"]] = node
+                self._persist_node(node)
                 accepted.append(node["node_id"])
             else:
                 rejected.append({"node_id": node.get("node_id", "unknown"), "errors": errs})
@@ -132,7 +202,7 @@ class HSAAVault:
 
 
 class DisposableVectorIndex:
-    """Layer B (v5.0): Billion-Scale Disposable ANN Index (FAISS HNSW + Dense Embeddings)."""
+    """Layer B (v5.1): Billion-Scale Disposable ANN Index (FAISS HNSW + Dense Embeddings)."""
     def __init__(self, vault: HSAAVault, model_name: str = "all-MiniLM-L6-v2", dim: int = 384, hnsw_m: int = 32):
         self.vault = vault
         self.model_name = model_name
@@ -158,76 +228,5 @@ class DisposableVectorIndex:
             for tok in tokens:
                 digest = hashlib.sha256(tok.encode("utf-8")).digest()
                 idx = int.from_bytes(digest[:4], "big") % self.dim
-                sign = 1.0 if (digest[4] & 1) == 0 else -1.0
-                vec[idx] += sign
-            norm = sum(v * v for v in vec) ** 0.5
-            result.append([v / norm for v in vec] if norm > 0 else vec)
-        return result
-
-    @staticmethod
-    def _cosine_sim(a: List[float], b: List[float]) -> float:
-        if np is not None:
-            return float(np.dot(a, b))
-        return sum(x * y for x, y in zip(a, b))
-
-    def rebuild(self):
-        self.node_ids.clear()
-        self.vectors.clear()
-        self.faiss_index = None
-        tier0_items = [
-            (nid, f"{node['literal_meaning']} | {node['dhatu_root']}")
-            for nid, node in self.vault.nodes.items()
-            if node["tier"] == 0
-        ]
-        if not tier0_items:
-            return
-        self.node_ids = [nid for nid, _ in tier0_items]
-        self.vectors = self._embed([txt for _, txt in tier0_items])
-        if faiss is not None and np is not None:
-            mat = np.array(self.vectors, dtype="float32")
-            index = faiss.IndexHNSWFlat(mat.shape[1], self.hnsw_m, faiss.METRIC_INNER_PRODUCT)
-            index.add(mat)
-            self.faiss_index = index
-
-    def search(self, query: str, top_k: int = 3) -> List[Tuple[str, float]]:
-        if not self.node_ids:
-            return []
-        q_vec = self._embed([query])[0]
-        if self.faiss_index is not None and np is not None:
-            q_mat = np.array([q_vec], dtype="float32")
-            k = min(top_k, len(self.node_ids))
-            scores, indices = self.faiss_index.search(q_mat, k)
-            return [
-                (self.node_ids[idx], round(float(sc), 4))
-                for sc, idx in zip(scores[0], indices[0])
-                if idx != -1 and sc > 0.0
-            ]
-        scored = [
-            (nid, round(self._cosine_sim(q_vec, vec), 4))
-            for nid, vec in zip(self.node_ids, self.vectors)
-        ]
-        scored.sort(key=lambda x: x[1], reverse=True)
-        return [item for item in scored[:top_k] if item[1] > 0.0]
-
-
-class TieredDistillationRouter:
-    """Cost-optimized batch distiller: 7B local extraction first, frontier LLM only on rejections."""
-    def __init__(self, vault: HSAAVault, vec_index: DisposableVectorIndex):
-        self.vault = vault
-        self.vec_index = vec_index
-
-    def distill_batch(
-        self,
-        passages: List[Dict[str, str]],
-        small_model_fn: Callable[[str], List[Dict[str, Any]]],
-        frontier_model_fn: Optional[Callable[[str, List[str]], List[Dict[str, Any]]]] = None,
-    ) -> Dict[str, Any]:
-        stats = {"total_passages": len(passages), "small_model_accepted": 0, "frontier_escalated": 0, "rejected": []}
-        for item in passages:
-            src = item["text"]
-            draft_nodes = small_model_fn(src)
-            res = self.vault.ingest_nodes(draft_nodes, source_text=src)
-            if not res["rejected"]:
-                stats["small_model_accepted"] += 1
-            elif frontier_model_fn is not None:
-                    
+                sign = 1.0 if (digest & 1) == 0 else -1.0
+    
