@@ -3,3 +3,5 @@ uvicorn>=0.32.0
 pydantic>=2.9.0
 jsonschema>=4.23.0
 pytest>=8.3.0
+numpy>=1.26.0
+sentence-transformers>=3.0.0
