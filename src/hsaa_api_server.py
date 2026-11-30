@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import List, Dict, Any
 from src.hsaa_prototype import HSAAVault, DisposableVectorIndex
 
-app = FastAPI(title="HSAA Neuro-Symbolic Archival API", version="4.0.0")
+app = FastAPI(title="HSAA Neuro-Symbolic Archival API", version="4.2.0")
 vault = HSAAVault()
 vec_index = DisposableVectorIndex(vault)
 
@@ -30,5 +30,9 @@ def zoom(node_id: str, hook_index: int = 0):
 
 @app.get("/audit")
 def audit():
-    return {"total_nodes": len(vault.nodes), "tier0_indexed": len(vec_index.index)}
-  
+    return {
+        "total_nodes": len(vault.nodes),
+        "tier0_indexed": len(vec_index.node_ids),
+        "vector_backend": vec_index.backend,
+    }
+    
