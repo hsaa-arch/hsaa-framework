@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import time
@@ -16,9 +17,10 @@ except ImportError:  # pragma: no cover
     faiss = None
 
 try:
-    from sentence_transformers import SentenceTransformer
+    from sentence_transformers import SentenceTransformer, CrossEncoder
 except ImportError:  # pragma: no cover
     SentenceTransformer = None
+    CrossEncoder = None
 
 
 class DhatuOntology:
@@ -57,7 +59,21 @@ class DhatuOntology:
 
 
 class EntailmentGuard:
-    """Closed-loop neuro-symbolic verifier preventing distillation and synthesis hallucinations."""
+    """Closed-loop neuro-symbolic verifier (DeBERTa Cross-Encoder NLI + lexical grounding fallback)."""
+
+    _nli_model = None
+    _nli_attempted = False
+
+    @classmethod
+    def _get_nli(cls):
+        if not cls._nli_attempted:
+            cls._nli_attempted = True
+            if CrossEncoder is not None:
+                try:
+                    cls._nli_model = CrossEncoder("cross-encoder/nli-deberta-v3-small")
+                except Exception:
+                    cls._nli_model = None
+        return cls._nli_model
 
     @staticmethod
     def _tokenize(text: str) -> set:
@@ -68,7 +84,15 @@ class EntailmentGuard:
     def verify_ingestion_entailment(
         cls, source_text: str, literal_meaning: str, min_overlap: float = 0.45
     ) -> Tuple[bool, float]:
-        """Verifies that distilled node meaning is grounded in the original source passage."""
+        """Verifies distilled node meaning against source using DeBERTa NLI or token grounding."""
+        nli = cls._get_nli()
+        if nli is not None:
+            logits = nli.predict([(source_text, literal_meaning)])[0]
+            # cross-encoder/nli-deberta-v3-small label order: [contradiction, entailment, neutral]
+            exps = [math.exp(float(x)) for x in logits]
+            entail_prob = exps[1] / sum(exps)
+            return entail_prob >= 0.70, round(entail_prob, 3)
+
         src_tokens = cls._tokenize(source_text)
         node_tokens = cls._tokenize(literal_meaning)
         if not node_tokens:
@@ -90,7 +114,7 @@ class EntailmentGuard:
                 continue
             ok, score = cls.verify_ingestion_entailment(vault_nodes[nid]["literal_meaning"], claim, min_overlap)
             if not ok:
-                errors.append(f"Claim {idx}: Unsupported extrapolation (grounding={score}) for node '{nid}'.")
+                errors.append(f"Claim {idx}: Unsupported extrapolation (entailment={score}) for node '{nid}'.")
         return len(errors) == 0, errors
 
 
@@ -141,7 +165,7 @@ class SchemaValidator:
 
 
 class HSAAVault:
-    """Layer A (v5.1): Persistent WAL Key-Value Pāṇinian Symbolic Core."""
+    """Layer A: Persistent WAL Key-Value Pāṇinian Symbolic Core."""
     def __init__(self, db_path: Optional[str] = None):
         self.db_path = db_path
         self.nodes: Dict[str, Dict[str, Any]] = {}
@@ -202,7 +226,7 @@ class HSAAVault:
 
 
 class DisposableVectorIndex:
-    """Layer B (v5.1): Billion-Scale Disposable ANN Index (FAISS HNSW + Dense Embeddings)."""
+    """Layer B: Billion-Scale Disposable ANN Index (FAISS HNSW + Dense Neural Embeddings)."""
     def __init__(self, vault: HSAAVault, model_name: str = "all-MiniLM-L6-v2", dim: int = 384, hnsw_m: int = 32):
         self.vault = vault
         self.model_name = model_name
@@ -229,4 +253,160 @@ class DisposableVectorIndex:
                 digest = hashlib.sha256(tok.encode("utf-8")).digest()
                 idx = int.from_bytes(digest[:4], "big") % self.dim
                 sign = 1.0 if (digest & 1) == 0 else -1.0
-    
+                vec[idx] += sign
+            norm = sum(v * v for v in vec) ** 0.5
+            result.append([v / norm for v in vec] if norm > 0 else vec)
+        return result
+
+    @staticmethod
+    def _cosine_sim(a: List[float], b: List[float]) -> float:
+        if np is not None:
+            return float(np.dot(a, b))
+        return sum(x * y for x, y in zip(a, b))
+
+    def rebuild(self):
+        self.node_ids.clear()
+        self.vectors.clear()
+        self.faiss_index = None
+        tier0_items = [
+            (nid, f"{node['literal_meaning']} | {node['dhatu_root']}")
+            for nid, node in self.vault.nodes.items()
+            if node["tier"] == 0
+        ]
+        if not tier0_items:
+            return
+        self.node_ids = [nid for nid, _ in tier0_items]
+        self.vectors = self._embed([txt for _, txt in tier0_items])
+        if faiss is not None and np is not None:
+            mat = np.array(self.vectors, dtype="float32")
+            index = faiss.IndexHNSWFlat(mat.shape, self.hnsw_m, faiss.METRIC_INNER_PRODUCT)
+            index.add(mat)
+            self.faiss_index = index
+
+    def search(self, query: str, top_k: int = 3) -> List[Tuple[str, float]]:
+        if not self.node_ids:
+            return []
+        q_vec = self._embed([query])
+        if self.faiss_index is not None and np is not None:
+            q_mat = np.array([q_vec], dtype="float32")
+            k = min(top_k, len(self.node_ids))
+            scores, indices = self.faiss_index.search(q_mat, k)
+            return [
+                (self.node_ids[idx], round(float(sc), 4))
+                for sc, idx in zip(scores, indices)
+                if idx != -1 and sc > 0.0
+            ]
+        scored = [
+            (nid, round(self._cosine_sim(q_vec, vec), 4))
+            for nid, vec in zip(self.node_ids, self.vectors)
+        ]
+        scored.sort(key=lambda x: x, reverse=True)
+        return [item for item in scored[:top_k] if item > 0.0]
+
+
+class TieredDistillationRouter:
+    """Cost-optimized batch distiller: 7B local extraction first, frontier LLM only on rejections."""
+    def __init__(self, vault: HSAAVault, vec_index: DisposableVectorIndex):
+        self.vault = vault
+        self.vec_index = vec_index
+
+    def distill_batch(
+        self,
+        passages: List[Dict[str, str]],
+        small_model_fn: Callable[[str], List[Dict[str, Any]]],
+        frontier_model_fn: Optional[Callable[[str, List[str]], List[Dict[str, Any]]]] = None,
+    ) -> Dict[str, Any]:
+        stats = {"total_passages": len(passages), "small_model_accepted": 0, "frontier_escalated": 0, "rejected": []}
+        for item in passages:
+            src = item["text"]
+            draft_nodes = small_model_fn(src)
+            res = self.vault.ingest_nodes(draft_nodes, source_text=src)
+            if not res["rejected"]:
+                stats["small_model_accepted"] += 1
+            elif frontier_model_fn is not None:
+                stats["frontier_escalated"] += 1
+                err_msgs = [e for r in res["rejected"] for e in r["errors"]]
+                repaired_nodes = frontier_model_fn(src, err_msgs)
+                retry_res = self.vault.ingest_nodes(repaired_nodes, source_text=src)
+                if retry_res["rejected"]:
+                    stats["rejected"].extend(retry_res["rejected"])
+            else:
+                stats["rejected"].extend(res["rejected"])
+        self.vec_index.rebuild()
+        return stats
+
+
+class HybridMemoryRouter:
+    """Routes volatile live streams to an ephemeral TTL cache and lasting facts into HSAAVault."""
+    def __init__(self, vault: HSAAVault, vec_index: DisposableVectorIndex):
+        self.vault = vault
+        self.vec_index = vec_index
+        self.ephemeral_cache: Dict[str, Dict[str, Any]] = {}
+
+    def ingest_event(
+        self,
+        event_id: str,
+        is_volatile_stream: bool,
+        payload: Any,
+        ttl_seconds: int = 300,
+        source_text: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        if is_volatile_stream:
+            self.ephemeral_cache[event_id] = {
+                "payload": payload,
+                "expires_at": time.time() + ttl_seconds,
+            }
+            return {"routed_to": "ephemeral_stream_cache", "event_id": event_id, "ttl_seconds": ttl_seconds}
+        res = self.vault.ingest_nodes(payload, source_text=source_text)
+        self.vec_index.rebuild()
+        return {"routed_to": "hsaa_permanent_vault", **res}
+
+    def query_hybrid(self, query: str, top_k: int = 3) -> Dict[str, Any]:
+        now = time.time()
+        self.ephemeral_cache = {k: v for k, v in self.ephemeral_cache.items() if v["expires_at"] > now}
+        q_tokens = set(re.findall(r"[a-z0-9]+", query.lower()))
+        live_hits = [
+            {"event_id": eid, "payload": entry["payload"]}
+            for eid, entry in self.ephemeral_cache.items()
+            if q_tokens & set(re.findall(r"[a-z0-9]+", json.dumps(entry["payload"]).lower()))
+        ]
+        vault_hits = [
+            {"node_id": nid, "score": sc, "node": self.vault.nodes[nid]}
+            for nid, sc in self.vec_index.search(query, top_k=top_k)
+        ]
+        return {"live_stream_hits": live_hits, "permanent_vault_hits": vault_hits}
+
+
+if __name__ == "__main__":
+    source = (
+        "Subatomic particles use simultaneous dual-state superposition and entanglement "
+        "to accomplish complex computation swiftly; an unmeasured particle exists in both states at the same time."
+    )
+    sample = [
+        {
+            "node_id": "qc_t0_root",
+            "tier": 0,
+            "tier_label": "Sūtra",
+            "dhatu_root": "√gaṇ (to compute)",
+            "sanskrit_sutra": "सूक्ष्मकणः युगपत्-द्विभाव-सम्बन्धाभ्यां जटिलगणनां शीघ्रं साधयति।",
+            "transliteration": "Sūkṣma-kaṇaḥ yugapat-dvibhāva-sambandhābhyāṃ jaṭila-gaṇanāṃ śīghraṃ sādhayati.",
+            "literal_meaning": "A subatomic particle, via simultaneous dual-state and entanglement, swiftly accomplishes complex computation.",
+            "hooks": [{"sanskrit_stem": "युगपत्-द्विभाव", "transliteration": "Yugapat-dvibhāva", "concept": "Superposition", "target_node_id": "qc_t1_superposition"}]
+        },
+        {
+            "node_id": "qc_t1_superposition",
+            "tier": 1,
+            "tier_label": "Vṛtti",
+            "dhatu_root": "√sthā (to exist / stand)",
+            "sanskrit_sutra": "अमापितः सूक्ष्मकणः एकस्मिन् एव काले उभयोः स्थित्योः तिष्ठति।",
+            "transliteration": "Amāpitaḥ sūkṣma-kaṇaḥ ekasmin eva kāle ubhayoḥ sthityoḥ tiṣṭhati.",
+            "literal_meaning": "An unmeasured subatomic particle exists in both states at the very same time.",
+            "hooks": []
+        }
+    ]
+    vault = HSAAVault(db_path="hsaa_vault.db")
+    index = DisposableVectorIndex(vault)
+    router = HybridMemoryRouter(vault, index)
+    print("v6.0 NLI + Persistent Ingest:", router.ingest_event("qc_batch_1", False, sample, source_text=source))
+    print("v6.0 Backend:", index.backend)
+        
