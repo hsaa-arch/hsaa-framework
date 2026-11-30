@@ -34,46 +34,34 @@ Evaluated across Quantum Computing, AI/Neural Nets, DNA Genetics, Climate Scienc
 
 ## Quick Start
 
-```bash
-git clone https://github.com
-cd hsaa-framework
-pip install -r requirements.txt
+    git clone https://github.com
+    cd hsaa-framework
+    pip install -r requirements.txt
 
-# Run the v5.1 neuro-symbolic engine & persistence demo
-python src/hsaa_prototype.py
+    # Run the v5.1 neuro-symbolic engine & persistence demo
+    python src/hsaa_prototype.py
 
-# Run reproducible benchmarks & unit tests
-python src/benchmark_hsaa.py
-pytest tests/test_hsaa.py
+    # Run reproducible benchmarks & unit tests
+    python src/benchmark_hsaa.py
+    pytest tests/test_hsaa.py
 
-# Start the FastAPI microservice
-uvicorn src.hsaa_api_server:app --reload
-```
+    # Start the FastAPI microservice
+    uvicorn src.hsaa_api_server:app --reload
 
 ---
 
 ## Repository Structure
 
-```text
-hsaa-framework/
-├── src/
-│   ├── hsaa_prototype.py        # v5.1 Engine (WAL KV Vault, FAISS HNSW, EntailmentGuard, Routers)
-│   ├── hsaa_api_server.py       # FastAPI REST & Hybrid Stream Microservice
-│   └── benchmark_hsaa.py        # Reproducible 6-domain empirical benchmark suite
-├── schemas/
-│   └── hsaa_node_schema.json    # Strict JSON Schema draft-07 specification
-├── data/
-│   └── hsaa_vault_dataset.json  # Verified multi-domain Pāṇinian sample vault
-├── docs/
-│   └── HSAA_Whitepaper.md       # Formal architectural & information-theoretic specification
-├── prompts/
-│   └── distillation_prompt_template.md
-├── tests/
-│   └── test_hsaa.py             # Automated schema, zoom, and ingestion test suite
-├── Dockerfile
-├── requirements.txt
-└── LICENSE                      # Apache 2.0
-```
+* `src/hsaa_prototype.py` — v5.1 Engine (WAL KV Vault, FAISS HNSW, EntailmentGuard, Routers)
+* `src/hsaa_api_server.py` — FastAPI REST & Hybrid Stream Microservice
+* `src/benchmark_hsaa.py` — Reproducible 6-domain empirical benchmark suite
+* `schemas/hsaa_node_schema.json` — Strict JSON Schema draft-07 specification
+* `data/hsaa_vault_dataset.json` — Verified multi-domain Pāṇinian sample vault
+* `docs/HSAA_Whitepaper.md` — Formal architectural & information-theoretic specification
+* `prompts/distillation_prompt_template.md` — Structured Pāṇinian tree distillation prompt
+* `tests/test_hsaa.py` — Automated schema, zoom, and ingestion test suite
+* `Dockerfile` & `requirements.txt` — Containerized deployment & dependencies
+* `LICENSE` — Apache 2.0
 
 ---
 
@@ -81,12 +69,11 @@ hsaa-framework/
 
 If you use or build upon HSAA in your research or systems work, please cite:
 
-```bibtex
-@software{hsaa_2026,
-  author  = {hsaa-arch},
-  title   = {HSAA: Hierarchical Semantic Archival Architecture},
-  year    = {2026},
-  version = {5.1.0},
-  url     = {https://github.com}
-}
-```
+    @software{hsaa_2026,
+      author  = {hsaa-arch},
+      title   = {HSAA: Hierarchical Semantic Archival Architecture},
+      year    = {2026},
+      version = {5.1.0},
+      url     = {https://github.com}
+    }
+    
