@@ -1,0 +1,139 @@
+import hashlib
+import json
+import math
+import re
+import sqlite3
+import time
+from collections import Counter
+from typing import Dict, List, Any, Tuple, Optional
+
+
+class ShardedKVStore:
+    """Consistent-hash sharded WAL KV store partitioning nodes across N independent shards."""
+
+    def __init__(self, num_shards: int = 4, base_dir: Optional[str] = None):
+        self.num_shards = num_shards
+        self.shards: List[Dict[str, Dict[str, Any]]] = [{} for _ in range(num_shards)]
+        self.conns: List[Optional[sqlite3.Connection]] = [None] * num_shards
+        if base_dir:
+            for i in range(num_shards):
+                conn = sqlite3.connect(f"{base_dir}/hsaa_shard_{i}.db", check_same_thread=False)
+                conn.execute("PRAGMA journal_mode=WAL;")
+                conn.execute("CREATE TABLE IF NOT EXISTS kv (node_id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+                conn.commit()
+                self.conns[i] = conn
+                for nid, raw in conn.execute("SELECT node_id, payload FROM kv").fetchall():
+                    self.shards[i][nid] = json.loads(raw)
+
+    def _shard_for(self, routing_key: str) -> int:
+        digest = hashlib.blake2b(routing_key.encode("utf-8"), digest_size=4).digest()
+        return int.from_bytes(digest, "big") % self.num_shards
+
+    def put(self, node: Dict[str, Any]) -> int:
+        rk = node.get("dhatu_root", node["node_id"])
+        sid = self._shard_for(rk)
+        self.shards[sid][node["node_id"]] = node
+        if self.conns[sid] is not None:
+            self.conns[sid].execute(
+                "INSERT OR REPLACE INTO kv (node_id, payload) VALUES (?, ?)",
+                (node["node_id"], json.dumps(node, ensure_ascii=False)),
+            )
+            self.conns[sid].commit()
+        return sid
+
+    def get(self, node_id: str) -> Optional[Dict[str, Any]]:
+        for shard in self.shards:
+            if node_id in shard:
+                return shard[node_id]
+        return None
+
+
+class TemporalVersionManager:
+    """Tracks valid-time windows and superseding chains so agents always retrieve current truth."""
+
+    def __init__(self, store: ShardedKVStore):
+        self.store = store
+
+    def supersede(self, old_node_id: str, new_node: Dict[str, Any], effective_ts: Optional[float] = None) -> Dict[str, Any]:
+        now = effective_ts or time.time()
+        old = self.store.get(old_node_id)
+        if old:
+            old["valid_until"] = now
+            old["superseded_by"] = new_node["node_id"]
+            self.store.put(old)
+        new_node.setdefault("valid_from", now)
+        new_node["valid_until"] = None
+        new_node["supersedes"] = old_node_id
+        self.store.put(new_node)
+        return {"superseded": old_node_id, "active_node": new_node["node_id"], "effective_ts": now}
+
+    @staticmethod
+    def is_active(node: Dict[str, Any], at_ts: Optional[float] = None) -> bool:
+        t = at_ts or time.time()
+        v_from = node.get("valid_from", 0.0)
+        v_until = node.get("valid_until")
+        return v_from  List[Dict[str, Any]]:
+        return [
+            {**b, "target_node": store.get(b["target_node_id"])}
+            for b in self.bridges.get(node_id, [])
+            if store.get(b["target_node_id"]) is not None
+        ]
+
+
+class QuantizedHybridRRFIndex:
+    """Int8 Scalar-Quantized Dense Vectors + Sparse BM25 fused via Reciprocal Rank Fusion (RRF)."""
+
+    def __init__(self, dim: int = 128, rrf_k: int = 60):
+        self.dim = dim
+        self.rrf_k = rrf_k
+        self.docs: Dict[str, str] = {}
+        self.q_vecs: Dict[str, List[int]] = {}
+        self.df: Counter = Counter()
+
+    def _quantize_embed(self, text: str) -> List[int]:
+        vec = [0.0] * self.dim
+        for tok in re.findall(r"[a-z0-9_-]+", text.lower()):
+            h = hashlib.sha256(tok.encode("utf-8")).digest()
+            vec[int.from_bytes(h[:4], "big") % self.dim] += 1.0 if (h & 1) == 0 else -1.0
+        norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+        # 4x RAM compression: float32 -> int8 [-127, 127]
+        return [max(-127, min(127, int(round((v / norm) * 127)))) for v in vec]
+
+    def add(self, node_id: str, text: str):
+        self.docs[node_id] = text
+        self.q_vecs[node_id] = self._quantize_embed(text)
+        self.df.clear()
+        for doc in self.docs.values():
+            for tok in set(re.findall(r"[a-z0-9_-]+", doc.lower())):
+                self.df[tok] += 1
+
+    def search_rrf(self, query: str, store: ShardedKVStore, top_k: int = 3) -> List[Tuple[str, float]]:
+        q_tokens = re.findall(r"[a-z0-9_-]+", query.lower())
+        q_vec = self._quantize_embed(query)
+        n_docs = max(1, len(self.docs))
+
+        dense_scores, bm25_scores = [], []
+        for nid, doc in self.docs.items():
+            node = store.get(nid)
+            if node and not TemporalVersionManager.is_active(node):
+                continue
+            d_sim = sum(a * b for a, b in zip(q_vec, self.q_vecs[nid]))
+            dense_scores.append((nid, d_sim))
+
+            tf = Counter(re.findall(r"[a-z0-9_-]+", doc.lower()))
+            b_sc = sum(
+                math.log(1 + (n_docs - self.df[t] + 0.5) / (self.df[t] + 0.5)) * (tf[t] * 2.5) / (tf[t] + 1.5)
+                for t in q_tokens if t in tf
+            )
+            bm25_scores.append((nid, b_sc))
+
+        dense_rank = {nid: r + 1 for r, (nid, _) in enumerate(sorted(dense_scores, key=lambda x: x, reverse=True))}
+        bm25_rank = {nid: r + 1 for r, (nid, _) in enumerate(sorted(bm25_scores, key=lambda x: x, reverse=True))}
+
+        fused = []
+        for nid in dense_rank:
+            rrf = (1.0 / (self.rrf_k + dense_rank[nid])) + (1.0 / (self.rrf_k + bm25_rank[nid]))
+            fused.append((nid, round(rrf, 5)))
+        fused.sort(key=lambda x: x, reverse=True)
+        return fused[:top_k]
+      
