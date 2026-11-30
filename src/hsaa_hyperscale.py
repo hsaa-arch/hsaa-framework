@@ -5,17 +5,45 @@ import re
 import sqlite3
 import time
 from collections import Counter
-from typing import Dict, List, Any, Tuple, Optional
+from typing import Dict, List, Any, Tuple, Optional, Protocol
+
+
+class KVClusterDriver(Protocol):
+    """Pluggable driver interface for multi-server clusters (Redis, TiKV, PostgreSQL, ScyllaDB)."""
+
+    def get_node(self, shard_id: int, node_id: str) -> Optional[Dict[str, Any]]: ...
+    def put_node(self, shard_id: int, node_id: str, node: Dict[str, Any]) -> None: ...
+
+
+class RedisClusterAdapter:
+    """Drop-in multi-server network KV adapter for Redis / Valkey / DragonflyDB clusters."""
+
+    def __init__(self, redis_client: Any, namespace: str = "hsaa"):
+        self.client = redis_client
+        self.ns = namespace
+
+    def get_node(self, shard_id: int, node_id: str) -> Optional[Dict[str, Any]]:
+        raw = self.client.hget(f"{self.ns}:shard:{shard_id}", node_id)
+        return json.loads(raw) if raw else None
+
+    def put_node(self, shard_id: int, node_id: str, node: Dict[str, Any]) -> None:
+        self.client.hset(f"{self.ns}:shard:{shard_id}", node_id, json.dumps(node, ensure_ascii=False))
 
 
 class ShardedKVStore:
-    """Consistent-hash sharded WAL KV store partitioning nodes across N independent shards."""
+    """Consistent-hash sharded KV store supporting local WAL shards or 100+ server cloud clusters."""
 
-    def __init__(self, num_shards: int = 4, base_dir: Optional[str] = None):
+    def __init__(
+        self,
+        num_shards: int = 16,
+        base_dir: Optional[str] = None,
+        cluster_driver: Optional[KVClusterDriver] = None,
+    ):
         self.num_shards = num_shards
+        self.cluster_driver = cluster_driver
         self.shards: List[Dict[str, Dict[str, Any]]] = [{} for _ in range(num_shards)]
         self.conns: List[Optional[sqlite3.Connection]] = [None] * num_shards
-        if base_dir:
+        if base_dir and cluster_driver is None:
             for i in range(num_shards):
                 conn = sqlite3.connect(f"{base_dir}/hsaa_shard_{i}.db", check_same_thread=False)
                 conn.execute("PRAGMA journal_mode=WAL;")
@@ -33,7 +61,9 @@ class ShardedKVStore:
         rk = node.get("dhatu_root", node["node_id"])
         sid = self._shard_for(rk)
         self.shards[sid][node["node_id"]] = node
-        if self.conns[sid] is not None:
+        if self.cluster_driver is not None:
+            self.cluster_driver.put_node(sid, node["node_id"], node)
+        elif self.conns[sid] is not None:
             self.conns[sid].execute(
                 "INSERT OR REPLACE INTO kv (node_id, payload) VALUES (?, ?)",
                 (node["node_id"], json.dumps(node, ensure_ascii=False)),
@@ -41,10 +71,21 @@ class ShardedKVStore:
             self.conns[sid].commit()
         return sid
 
-    def get(self, node_id: str) -> Optional[Dict[str, Any]]:
-        for shard in self.shards:
+    def get(self, node_id: str, dhatu_hint: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        if self.cluster_driver is not None and dhatu_hint:
+            sid = self._shard_for(dhatu_hint)
+            remote = self.cluster_driver.get_node(sid, node_id)
+            if remote is not None:
+                self.shards[sid][node_id] = remote
+                return remote
+        for sid, shard in enumerate(self.shards):
             if node_id in shard:
                 return shard[node_id]
+            if self.cluster_driver is not None:
+                remote = self.cluster_driver.get_node(sid, node_id)
+                if remote is not None:
+                    shard[node_id] = remote
+                    return remote
         return None
 
 
@@ -96,7 +137,6 @@ class QuantizedHybridRRFIndex:
             h = hashlib.sha256(tok.encode("utf-8")).digest()
             vec[int.from_bytes(h[:4], "big") % self.dim] += 1.0 if (h & 1) == 0 else -1.0
         norm = math.sqrt(sum(v * v for v in vec)) or 1.0
-        # 4x RAM compression: float32 -> int8 [-127, 127]
         return [max(-127, min(127, int(round((v / norm) * 127)))) for v in vec]
 
     def add(self, node_id: str, text: str):
@@ -136,4 +176,4 @@ class QuantizedHybridRRFIndex:
             fused.append((nid, round(rrf, 5)))
         fused.sort(key=lambda x: x, reverse=True)
         return fused[:top_k]
-      
+        
