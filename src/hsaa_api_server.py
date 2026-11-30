@@ -3,16 +3,30 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 from src.hsaa_prototype import HSAAVault, DisposableVectorIndex, HybridMemoryRouter, DhatuOntology
+from src.hsaa_hyperscale import (
+    ShardedKVStore,
+    TemporalVersionManager,
+    SambandhaBridgeGraph,
+    QuantizedHybridRRFIndex,
+)
 
-app = FastAPI(title="HSAA Neuro-Symbolic Archival API", version="5.1.0")
+app = FastAPI(title="HSAA Neuro-Symbolic Archival API", version="6.0.0")
 VAULT_DB_PATH = os.getenv("HSAA_DB_PATH", "hsaa_vault.db")
 vault = HSAAVault(db_path=VAULT_DB_PATH)
 vec_index = DisposableVectorIndex(vault)
 hybrid_router = HybridMemoryRouter(vault, vec_index)
 
+# Hyperscale Subsystem (Sharded WAL KV + Temporal Versioning + Saṃbandha Bridges + Int8 BM25/Dense RRF)
+sharded_store = ShardedKVStore(num_shards=4)
+temporal_mgr = TemporalVersionManager(sharded_store)
+bridge_graph = SambandhaBridgeGraph()
+rrf_index = QuantizedHybridRRFIndex(dim=128)
+
+
 class IngestPayload(BaseModel):
     nodes: List[Dict[str, Any]]
     source_text: Optional[str] = None
+
 
 class StreamEventPayload(BaseModel):
     event_id: str
@@ -21,11 +35,30 @@ class StreamEventPayload(BaseModel):
     ttl_seconds: int = 300
     source_text: Optional[str] = None
 
+
+class SupersedePayload(BaseModel):
+    old_node_id: str
+    new_node: Dict[str, Any]
+
+
+class BridgePayload(BaseModel):
+    from_node_id: str
+    relation: str
+    to_node_id: str
+    shared_entity: str
+
+
 @app.post("/ingest")
 def ingest(payload: IngestPayload):
     result = vault.ingest_nodes(payload.nodes, source_text=payload.source_text)
     vec_index.rebuild()
+    for nid in result["accepted"]:
+        node = vault.nodes[nid]
+        sharded_store.put(node)
+        if node.get("tier") == 0:
+            rrf_index.add(nid, f"{node['literal_meaning']} {node['dhatu_root']}")
     return result
+
 
 @app.post("/ingest/stream")
 def ingest_stream(event: StreamEventPayload):
@@ -33,14 +66,48 @@ def ingest_stream(event: StreamEventPayload):
         event.event_id, event.is_volatile_stream, event.payload, event.ttl_seconds, event.source_text
     )
 
+
+@app.post("/hyperscale/supersede")
+def hyperscale_supersede(payload: SupersedePayload):
+    res = temporal_mgr.supersede(payload.old_node_id, payload.new_node)
+    if payload.new_node.get("tier") == 0:
+        rrf_index.add(payload.new_node["node_id"], payload.new_node.get("literal_meaning", ""))
+    return res
+
+
+@app.post("/hyperscale/bridge")
+def hyperscale_bridge(payload: BridgePayload):
+    bridge_graph.link(payload.from_node_id, payload.relation, payload.to_node_id, payload.shared_entity)
+    return {"linked": True, "bridges": bridge_graph.traverse_bridges(payload.from_node_id, sharded_store)}
+
+
+@app.get("/hyperscale/query")
+def hyperscale_query(q: str, top_k: int = 3):
+    hits = rrf_index.search_rrf(q, sharded_store, top_k=top_k)
+    return {
+        "query": q,
+        "matches": [
+            {
+                "node_id": nid,
+                "rrf_score": sc,
+                "node": sharded_store.get(nid),
+                "cross_tree_bridges": bridge_graph.traverse_bridges(nid, sharded_store),
+            }
+            for nid, sc in hits
+        ],
+    }
+
+
 @app.get("/query")
 def query(q: str, top_k: int = 3):
     matches = vec_index.search(q, top_k=top_k)
     return {"query": q, "matches": [{"node_id": nid, "score": sc, "node": vault.nodes[nid]} for nid, sc in matches]}
 
+
 @app.get("/query/hybrid")
 def query_hybrid(q: str, top_k: int = 3):
     return hybrid_router.query_hybrid(q, top_k=top_k)
+
 
 @app.get("/nodes/{node_id}/zoom/{hook_index}")
 def zoom(node_id: str, hook_index: int = 0):
@@ -49,6 +116,7 @@ def zoom(node_id: str, hook_index: int = 0):
     except (KeyError, IndexError) as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
+
 @app.get("/audit")
 def audit():
     return {
@@ -56,6 +124,7 @@ def audit():
         "tier0_indexed": len(vec_index.node_ids),
         "ephemeral_events_cached": len(hybrid_router.ephemeral_cache),
         "storage_backend": f"sqlite-wal:{vault.db_path}",
+        "hyperscale_shards": sharded_store.num_shards,
         "canonical_dhatu_roots": len(DhatuOntology.CANONICAL_ROOTS),
         "vector_backend": vec_index.backend,
     }
