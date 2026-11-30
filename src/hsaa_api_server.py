@@ -1,10 +1,12 @@
+import os
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
-from src.hsaa_prototype import HSAAVault, DisposableVectorIndex, HybridMemoryRouter
+from src.hsaa_prototype import HSAAVault, DisposableVectorIndex, HybridMemoryRouter, DhatuOntology
 
-app = FastAPI(title="HSAA Neuro-Symbolic Archival API", version="5.0.0")
-vault = HSAAVault()
+app = FastAPI(title="HSAA Neuro-Symbolic Archival API", version="5.1.0")
+VAULT_DB_PATH = os.getenv("HSAA_DB_PATH", "hsaa_vault.db")
+vault = HSAAVault(db_path=VAULT_DB_PATH)
 vec_index = DisposableVectorIndex(vault)
 hybrid_router = HybridMemoryRouter(vault, vec_index)
 
@@ -53,6 +55,8 @@ def audit():
         "total_nodes": len(vault.nodes),
         "tier0_indexed": len(vec_index.node_ids),
         "ephemeral_events_cached": len(hybrid_router.ephemeral_cache),
+        "storage_backend": f"sqlite-wal:{vault.db_path}",
+        "canonical_dhatu_roots": len(DhatuOntology.CANONICAL_ROOTS),
         "vector_backend": vec_index.backend,
     }
     
