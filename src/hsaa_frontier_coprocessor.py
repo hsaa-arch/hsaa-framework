@@ -1,0 +1,68 @@
+from typing import Dict, List, Any, Optional
+from src.hsaa_prototype import HSAAVault
+from src.hsaa_omni_root import UniversalOmniRootMesh
+from src.hsaa_human_control import HumanControlGovernanceGuard
+from src.hsaa_scientific_sim import BioAndDualUseGuard, SCIENTIFIC_DOMAINS
+
+
+class FrontierCoProcessorBridge:
+    """Deterministic neuro-symbolic memory & safety co-processor for frontier reasoning, code, science & perception models."""
+
+    def __init__(self, vault: HSAAVault, mesh: Optional[UniversalOmniRootMesh] = None, gov: Optional[HumanControlGovernanceGuard] = None):
+        self.vault = vault
+        self.mesh = mesh or UniversalOmniRootMesh(vault)
+        self.gov = gov or HumanControlGovernanceGuard()
+
+    def _guard(self, text: str, operator_id: Optional[str], approved: bool) -> None:
+        ok, reason = self.gov.authorize_action(text, operator_id, approved)
+        if not ok:
+            raise PermissionError(reason)
+
+    def prepare_reasoning_packet(self, anchor_node_id: str, question: str, operator_id: str, approved: bool = True) -> Dict[str, Any]:
+        """Builds a compact, zero-hallucination multi-step reasoning context packet for a frontier LLM."""
+        self._guard(f"{anchor_node_id} {question}", operator_id, approved)
+        if anchor_node_id not in self.vault.nodes:
+            raise KeyError(f"Anchor OmniRoot '{anchor_node_id}' not found.")
+        anchor = self.vault.nodes[anchor_node_id]
+        hops = self.mesh.omni_jump(anchor_node_id, include_full_nuance=True)
+        return {
+            "mode": "complex_multi_step_reasoning",
+            "question": question,
+            "anchor_payload": anchor.get("full_payload", anchor.get("literal_meaning", "")),
+            "verified_cross_domain_evidence": hops,
+            "context_nodes_count": 1 + len(hops),
+        }
+
+    def prepare_code_context(self, module_node_ids: List[str], task_spec: str, operator_id: str, approved: bool = True) -> Dict[str, Any]:
+        """Supplies exact dependency contracts & invariants to a frontier code-generation model."""
+        self._guard(task_spec, operator_id, approved)
+        contracts = []
+        for nid in module_node_ids:
+            if nid in self.vault.nodes:
+                n = self.vault.nodes[nid]
+                contracts.append({"module_id": nid, "seed": n["literal_meaning"], "contract": n.get("full_payload", n["literal_meaning"])})
+        return {"mode": "code_generation", "task_spec": task_spec, "verified_contracts": contracts}
+
+    def synthesize_scientific_hypothesis(self, meta_id: str, domain: str, source_node_ids: List[str], hypothesis: str, operator_id: str, approved: bool = True) -> Dict[str, Any]:
+        """Synthesizes an emergent √dhātu scientific meta-root with BioAndDualUseGuard & limitation disclosure."""
+        if domain not in SCIENTIFIC_DOMAINS:
+            raise ValueError(f"Unsupported scientific domain '{domain}'.")
+        self._guard(f"{domain} {hypothesis}", operator_id, approved)
+        ok_bio, bio_msg = BioAndDualUseGuard.audit_scientific_input(hypothesis)
+        if not ok_bio:
+            raise PermissionError(bio_msg)
+        meta = self.mesh.synthesize_emergent_root(meta_id, source_node_ids, hypothesis)
+        return {
+            "mode": "novel_scientific_synthesis",
+            "domain": domain,
+            "emergent_meta_root": meta,
+            "explicit_limitations": "Symbolic synthesis reflects ingested model assumptions; empirical validation required.",
+        }
+
+    def cache_perception_observation(self, obs_id: str, modality: str, media_uri: str, summary_text: str, operator_id: str, timestamp_sec: float = 0.0, bbox: Optional[List[float]] = None, approved: bool = True) -> Dict[str, Any]:
+        """Caches raw visual/audio perception output once into an O(1) OmniRoot so raw media is never re-scanned."""
+        self._guard(f"{modality} {summary_text}", operator_id, approved)
+        if modality == "video_frame":
+            return self.mesh.ingest_video_frame_text_as_omni_root(obs_id, media_uri, timestamp_sec, summary_text, bbox=bbox, domain="perception_video")
+        return self.mesh.ingest_image_text_as_omni_root(obs_id, media_uri, summary_text, bbox=bbox, domain=f"perception_{modality}")
+      
