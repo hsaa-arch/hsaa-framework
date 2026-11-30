@@ -1,12 +1,12 @@
 from typing import Dict, List, Any, Optional
-from src.hsaa_prototype import HSAAVault
+from src.hsaa_prototype import HSAAVault, EntailmentGuard
 from src.hsaa_omni_root import UniversalOmniRootMesh
 from src.hsaa_human_control import HumanControlGovernanceGuard
 from src.hsaa_scientific_sim import BioAndDualUseGuard, SCIENTIFIC_DOMAINS
 
 
 class FrontierCoProcessorBridge:
-    """Closed-loop co-processor uniting raw multimodal perception & frontier generalization with HSAA OmniRoot memory."""
+    """Closed-loop co-processor uniting raw perception, frontier generalization, NLI write-back & OmniRoot memory."""
 
     def __init__(self, vault: HSAAVault, mesh: Optional[UniversalOmniRootMesh] = None, gov: Optional[HumanControlGovernanceGuard] = None):
         self.vault = vault
@@ -26,21 +26,18 @@ class FrontierCoProcessorBridge:
         anchor = self.vault.nodes[anchor_node_id]
         hops = self.mesh.omni_jump(anchor_node_id, include_full_nuance=True)
         return {
-            "mode": "complex_multi_step_reasoning",
-            "question": question,
+            "mode": "complex_multi_step_reasoning", "question": question,
             "anchor_payload": anchor.get("full_payload", anchor.get("literal_meaning", "")),
-            "verified_cross_domain_evidence": hops,
-            "context_nodes_count": 1 + len(hops),
+            "verified_cross_domain_evidence": hops, "context_nodes_count": 1 + len(hops),
         }
 
     def prepare_code_context(self, module_node_ids: List[str], task_spec: str, operator_id: str, approved: bool = True) -> Dict[str, Any]:
         """Supplies exact dependency contracts & invariants to a frontier code-generation model."""
         self._guard(task_spec, operator_id, approved)
-        contracts = []
-        for nid in module_node_ids:
-            if nid in self.vault.nodes:
-                n = self.vault.nodes[nid]
-                contracts.append({"module_id": nid, "seed": n["literal_meaning"], "contract": n.get("full_payload", n["literal_meaning"])})
+        contracts = [
+            {"module_id": nid, "seed": self.vault.nodes[nid]["literal_meaning"], "contract": self.vault.nodes[nid].get("full_payload", self.vault.nodes[nid]["literal_meaning"])}
+            for nid in module_node_ids if nid in self.vault.nodes
+        ]
         return {"mode": "code_generation", "task_spec": task_spec, "verified_contracts": contracts}
 
     def synthesize_scientific_hypothesis(self, meta_id: str, domain: str, source_node_ids: List[str], hypothesis: str, operator_id: str, approved: bool = True) -> Dict[str, Any]:
@@ -52,12 +49,7 @@ class FrontierCoProcessorBridge:
         if not ok_bio:
             raise PermissionError(bio_msg)
         meta = self.mesh.synthesize_emergent_root(meta_id, source_node_ids, hypothesis)
-        return {
-            "mode": "novel_scientific_synthesis",
-            "domain": domain,
-            "emergent_meta_root": meta,
-            "explicit_limitations": "Symbolic synthesis reflects ingested model assumptions; empirical validation required.",
-        }
+        return {"mode": "novel_scientific_synthesis", "domain": domain, "emergent_meta_root": meta, "explicit_limitations": "Symbolic synthesis reflects ingested model assumptions; empirical validation required."}
 
     def cache_perception_observation(self, obs_id: str, modality: str, media_uri: str, summary_text: str, operator_id: str, timestamp_sec: float = 0.0, bbox: Optional[List[float]] = None, approved: bool = True) -> Dict[str, Any]:
         """Caches raw visual/audio perception output (e.g., X-ray, timbre, facial cues) once into an O(1) OmniRoot."""
@@ -71,4 +63,13 @@ class FrontierCoProcessorBridge:
         cached = self.cache_perception_observation(f"{task_id}_obs", modality, media_uri, raw_perception_text, operator_id, approved=approved)
         packet = self.prepare_reasoning_packet(f"{task_id}_obs", novel_goal, operator_id, approved=approved)
         return {"task_id": task_id, "cached_perception_root": cached, "frontier_generalization_brief": packet, "human_verified": True}
+
+    def commit_verified_synthesis(self, new_node_id: str, source_evidence: str, frontier_output: str, domain: str, concept_tags: List[str], operator_id: str, approved: bool = True) -> Dict[str, Any]:
+        """NLI-verified write-back: stores frontier model output into OmniRoot memory ONLY if entailed & human-approved."""
+        self._guard(f"{domain} {frontier_output}", operator_id, approved)
+        entailed, score = EntailmentGuard.verify_ingestion_entailment(source_evidence, frontier_output)
+        if not entailed:
+            return {"committed": False, "entailment_score": score, "reason": "Rejected by DeBERTa NLI write-back guard: output not grounded in source evidence."}
+        root_info = self.mesh.ingest_as_omni_root(new_node_id, frontier_output, domain=domain, concept_tags=concept_tags)
+        return {"committed": True, "entailment_score": score, "omni_root": root_info}
         
