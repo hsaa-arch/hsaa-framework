@@ -151,4 +151,10 @@ def coprocessor_writeback(new_node_id: str, source_evidence: str, frontier_outpu
         return coprocessor.commit_verified_synthesis(new_node_id, source_evidence, frontier_output, domain, concept_tags, operator_id, approved)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
-                          
+@app.post("/coprocessor/verify-code")
+def coprocessor_verify_code(code_node_id: str, task_spec: str, generated_code: str, operator_id: str, approved: bool = True):
+    try:
+        return coprocessor.verify_and_commit_code(code_node_id, task_spec, generated_code, operator_id, approved)
+    except (KeyError, PermissionError) as err:
+        raise HTTPException(status_code=403, detail=str(err))
+    
