@@ -23,7 +23,7 @@
 | **`src/hsaa_frontier_coprocessor.py`** | Human-governed `FrontierCoProcessorBridge` feeding verified `OmniRoot` packets to frontier models for multi-step reasoning, code generation, scientific synthesis, and single-pass perception caching. |
 
 | **`src/distill_pipeline.py`** | Cost-optimized `Qwen-2.5-7B` / `Llama-3-8B` batch extractor with frontier LLM escalation only on validation rejections. |
-| **`src/hsaa_api_server.py` & `app.py`** | FastAPI production microservice + 5-tab Gradio interactive browser explorer. |
+| **`src/hsaa_api_server.py` & `app.py`** | FastAPI production microservice + 6-tab Gradio interactive browser explorer. |
 
 ---
 
