@@ -13,42 +13,46 @@ def test_cyber_guard_refuses_exploits_and_redacts_pii():
     assert "alice@example.com" not in redacted
 
 
-def test_defensive_zero_trust_architecture_tree():
+def test_active_threat_containment_and_ip_protection():
     vault = HSAAVault()
     idx = DisposableVectorIndex(vault)
     cyber = DefensiveCyberMemoryEngine(vault, idx)
 
+    response = cyber.evaluate_active_defense(failed_logins_per_min=15, egress_mb_spike=750.0, unverified_ip_access=True, ip_asset_sensitivity="critical")
+    assert response["threat_severity"] == "critical"
+    assert "block_unauthorized_dlp_egress" in response["defensive_containment_actions"]
+    assert "lock_kms_ip_decryption_keys" in response["defensive_containment_actions"]
+
     nodes = [
         {
-            "node_id": "zt_t0",
+            "node_id": "ip_t0",
             "tier": 0,
             "tier_label": "Sūtra",
             "dhatu_root": "√rakṣ (to protect / preserve)",
-            "sanskrit_sutra": "निरन्तरप्रमाणीकरणेन न्यूनतमप्रवेशेन च तन्त्रं सुरक्षितं तिष्ठति।",
-            "transliteration": "Nirantara-pramāṇīkaraṇena nyūnatama-praveśena ca tantraṃ surakṣitaṃ tiṣṭhati.",
-            "literal_meaning": "Continuous identity verification and least-privilege access protect distributed cloud services.",
-            "hooks": [{"sanskrit_stem": "न्यूनतमप्रवेशः", "transliteration": "Nyūnatama-praveśaḥ", "concept": "mTLS & Least Privilege", "target_node_id": "zt_t1"}],
+            "sanskrit_sutra": "कूटलेखनेन प्रवेशनिरीक्षणेन च बौद्धिकसम्पदा सुरक्षिता तिष्ठति।",
+            "transliteration": "Kūṭa-lekhanena praveśa-nirīkṣaṇena ca bauddhika-sampadā surakṣitā tiṣṭhati.",
+            "literal_meaning": "Hardware KMS encryption and DLP egress controls protect proprietary company intellectual property.",
+            "hooks": [{"sanskrit_stem": "बौद्धिकसम्पदा", "transliteration": "Bauddhika-sampadā", "concept": "IP & Digital Asset Shield", "target_node_id": "ip_t1"}],
         },
         {
-            "node_id": "zt_t1",
+            "node_id": "ip_t1",
             "tier": 1,
             "tier_label": "Vṛtti",
             "dhatu_root": "√rakṣ (to protect / preserve)",
-            "sanskrit_sutra": "प्रत्येकं सेवाअनुरोधः कूटलेखनेन प्रमाणितः भवति।",
-            "transliteration": "Pratyekaṃ sevā-anurodhaḥ kūṭa-lekhanena pramāṇitaḥ bhavati.",
-            "literal_meaning": "Every microservice request from 10.0.4.12 is mutually authenticated via short-lived mTLS certificates.",
+            "sanskrit_sutra": "अनधिकृतनिर्गमः तत्कालं निवार्यते प्रमाणपत्रं च रक्ष्यते।",
+            "transliteration": "Anadhikṛta-nirgamaḥ tatkālaṃ nivāryate pramāṇa-patraṃ ca rakṣyate.",
+            "literal_meaning": "Proprietary CAD blueprints and source repositories are watermarked and locked against unauthorized egress.",
             "hooks": [],
         },
     ]
 
     res = cyber.register_defensive_tree(
-        "zero_trust_architecture",
+        "intellectual_property_and_digital_assets",
         nodes,
-        {"zt_t1": {"control_description": "Enforce SPIFFE mTLS and rotate keys every 60 minutes"}},
+        {"ip_t1": {"control_description": "Enforce hardware KMS decryption and DLP egress blocking"}},
     )
-    assert res["accepted"] == ["zt_t0", "zt_t1"]
+    assert res["accepted"] == ["ip_t0", "ip_t1"]
 
-    zoomed = cyber.zoom_defensive_control("zt_t0", 0)
-    assert zoomed["cyber_defense_state"]["pii_redaction_applied"] is True
-    assert "[REDACTED_IP]" in vault.nodes["zt_t1"]["literal_meaning"]
-  
+    zoomed = cyber.zoom_defensive_control("ip_t0", 0)
+    assert zoomed["cyber_defense_state"]["domain"] == "intellectual_property_and_digital_assets"
+    
