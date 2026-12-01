@@ -1,7 +1,12 @@
 FROM python:3.11-slim
+
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+
 COPY . .
-EXPOSE 8000
-CMD ["uvicorn", "src.hsaa_api_server:app", "--host", "0.0.0.0", "--port", "8000"]
+RUN pytest -q
+
+EXPOSE 7860
+ENV GRADIO_SERVER_NAME="0.0.0.0" GRADIO_SERVER_PORT="7860"
+CMD ["python", "app.py"]
