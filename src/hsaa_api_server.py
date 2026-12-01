@@ -157,4 +157,7 @@ def coprocessor_verify_code(code_node_id: str, task_spec: str, generated_code: s
         return coprocessor.verify_and_commit_code(code_node_id, task_spec, generated_code, operator_id, approved)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
+  @app.get("/telemetry")
+def system_telemetry():
+    return coprocessor.get_system_telemetry()
     
