@@ -85,4 +85,13 @@ class FrontierCoProcessorBridge:
             return {"committed": False, "reason": f"SyntaxError: {err.msg}"}
         root_info = self.mesh.ingest_as_omni_root(code_node_id, generated_code, domain="verified_code", concept_tags=["code", "verified"])
         return {"committed": True, "ast_valid": True, "omni_root": root_info}
+    def get_system_telemetry(self) -> Dict[str, Any]:
+        """Returns a compact O(1) health & compression snapshot of the OmniRoot mesh and human governance state."""
+        return {
+            "total_omni_roots": len(self.vault.nodes),
+            "concept_channels": len(self.mesh.concept_index),
+            "dhatu_clusters": len(self.mesh.dhatu_index),
+            "governance_halted": self.gov.halted,
+            "audit_events_logged": len(self.gov.audit_log),
+            }
         
