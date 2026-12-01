@@ -160,4 +160,7 @@ def coprocessor_verify_code(code_node_id: str, task_spec: str, generated_code: s
   @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "version": "6.0.0"}
     
