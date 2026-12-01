@@ -27,7 +27,9 @@ def test_frontier_coprocessor_closed_loop_and_human_governance():
 
     code_bad = bridge.verify_and_commit_code("bad_fn", "Unsafe script", "import os; os.system('rm -rf /')", operator_id="op_1")
     assert code_bad["committed"] is False
-    
+        tel = bridge.get_system_telemetry()
+    assert tel["total_omni_roots"] >= 3 and tel["governance_halted"] is False
+
     with pytest.raises(PermissionError):
         bridge.prepare_reasoning_packet("task_1_obs", "Autonomous unapproved query", operator_id=None, approved=False)
         
