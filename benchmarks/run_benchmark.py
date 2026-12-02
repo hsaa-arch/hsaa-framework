@@ -28,7 +28,14 @@ def run_reproducible_benchmark(dataset_path: str = "data/hsaa_vault_dataset.json
 
     reduction = round((1.0 - (seed_chars / max(raw_chars, 1))) * 100.0, 2)
     median_us = round(sorted(zoom_latencies_us)[len(zoom_latencies_us) // 2], 3) if zoom_latencies_us else 0.0
-    return {"records": len(zoom_latencies_us), "raw_index_chars": raw_chars, "hsaa_seed_chars": seed_chars, "storage_reduction_pct": reduction, "median_sqlite_zoom_us": median_us}
+    veto_vault = HSAAVault()
+    veto_idx = DisposableVectorIndex(veto_vault)
+    s_know = DhatuOntology.synthesize_paninian_sutra("√budh (to awaken / know)", "theory", "Quantum shield theory paper")["sanskrit_sutra"]
+    veto_vault.ingest_nodes([{"node_id": "v0", "tier": 0, "dhatu_root": "√budh (to awaken / know)", "sanskrit_sutra": s_know, "literal_meaning": "Quantum shield theory paper", "hooks": []}])
+    veto_idx.add_node("v0")
+    unvetoed_fp = len(veto_idx.search("protect habitat with radiation shield", enforce_symbolic_veto=False))
+    vetoed_fp = len(veto_idx.search("protect habitat with radiation shield", enforce_symbolic_veto=True))
+    return {"records": len(zoom_latencies_us), "raw_index_chars": raw_chars, "hsaa_seed_chars": seed_chars, "storage_reduction_pct": reduction, "median_sqlite_zoom_us": median_us, "unvetoed_false_positives": unvetoed_fp, "paninian_vetoed_false_positives": vetoed_fp}
 
 
 if __name__ == "__main__":
