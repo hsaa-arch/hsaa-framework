@@ -132,32 +132,37 @@ from src.hsaa_frontier_coprocessor import FrontierCoProcessorBridge
 
 coprocessor = FrontierCoProcessorBridge(vault)
 
-
 @app.post("/coprocessor/reasoning")
-def coprocessor_reasoning(anchor_node_id: str, question: str, operator_id: str, approved: bool = True):
+def coprocessor_reasoning(anchor_node_id: str, question: str, operator_id: str, approved: bool = False, signature: Optional[str] = None):
     try:
-        return coprocessor.prepare_reasoning_packet(anchor_node_id, question, operator_id, approved)
+        return coprocessor.prepare_reasoning_packet(anchor_node_id, question, operator_id, approved, signature)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
+
+
 @app.post("/coprocessor/orchestrate")
-def coprocessor_orchestrate(task_id: str, raw_perception_text: str, media_uri: str, novel_goal: str, operator_id: str, modality: str = "multimodal_neural", approved: bool = True):
+def coprocessor_orchestrate(task_id: str, raw_perception_text: str, media_uri: str, novel_goal: str, operator_id: str, modality: str = "multimodal_neural", approved: bool = False, signature: Optional[str] = None):
     try:
-        return coprocessor.orchestrate_end_to_end_pipeline(task_id, raw_perception_text, media_uri, novel_goal, operator_id, modality, approved)
+        return coprocessor.orchestrate_end_to_end_pipeline(task_id, raw_perception_text, media_uri, novel_goal, operator_id, modality, approved, signature)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
+
+
 @app.post("/coprocessor/writeback")
-def coprocessor_writeback(new_node_id: str, source_evidence: str, frontier_output: str, domain: str, concept_tags: List[str], operator_id: str, approved: bool = True):
+def coprocessor_writeback(new_node_id: str, source_evidence: str, frontier_output: str, domain: str, concept_tags: List[str], operator_id: str, approved: bool = False, signature: Optional[str] = None):
     try:
-        return coprocessor.commit_verified_synthesis(new_node_id, source_evidence, frontier_output, domain, concept_tags, operator_id, approved)
+        return coprocessor.commit_verified_synthesis(new_node_id, source_evidence, frontier_output, domain, concept_tags, operator_id, approved, signature)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err))
+
+
 @app.post("/coprocessor/verify-code")
-def coprocessor_verify_code(code_node_id: str, task_spec: str, generated_code: str, operator_id: str, approved: bool = True):
+def coprocessor_verify_code(code_node_id: str, task_spec: str, generated_code: str, operator_id: str, approved: bool = False, signature: Optional[str] = None):
     try:
-        return coprocessor.verify_and_commit_code(code_node_id, task_spec, generated_code, operator_id, approved)
+        return coprocessor.verify_and_commit_code(code_node_id, task_spec, generated_code, operator_id, approved, signature)
     except (KeyError, PermissionError) as err:
-        raise HTTPException(status_code=403, detail=str(err))
-  @app.get("/telemetry")
+        raise HTTPException(status_code=403, detail=str(err)) 
+@app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()
 @app.get("/health")
