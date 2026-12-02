@@ -42,6 +42,8 @@
 
 > **Reproducibility Note:** Running `make bench` (`PYTHONPATH=. python benchmarks/run_benchmark.py`) executes the full multi-domain evaluation with `PaninianConstraintVeto` enabled, verifying that symbolic retrieval filtering preserves the **93.27%** storage reduction and **0.543 µs** lookup speed while cutting cross-domain false positives from **100%** to **0%**.
 
+> **Documentation & Governance:** See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the two-tier pipeline, perception boundaries, and fail-closed security invariants, and **[CONTRIBUTING.md](CONTRIBUTING.md)** for local `pytest` coverage and contributor rules.
+
 ---
 ### Architectural Boundaries & Zero-Bloat Design
 * **Pre-Extracted Perception Adapters:** `ingest_image_text_as_omni_root` and `ingest_video_frame_text_as_omni_root` intentionally accept pre-extracted OCR/vision text and URIs so core deployments remain lightweight without heavy OCR, video-decoding, or cloud S3 SDK binaries.
