@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security & Governance Vulnerability Report
+    url: https://github.com/hsaa-arch/hsaa-framework/security/advisories/new
+    about: Report fail-closed governance, HMAC signature, or symbolic veto vulnerabilities privately.
+  - name: System Architecture & Boundary Reference
+    url: https://github.com/hsaa-arch/hsaa-framework/blob/main/ARCHITECTURE.md
+    about: Review two-tier memory pipeline, perception boundaries, and security invariants before opening an issue.
+    
