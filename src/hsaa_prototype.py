@@ -190,4 +190,21 @@ class DisposableVectorIndex:
             if len(verified) >= top_k:
                 break
         return verified
+
+class HybridMemoryRouter:
+    """Routes queries between fast Tier-0 vector seeds and deterministic SQLite symbolic zoom."""
+
+    def __init__(self, vault: HSAAVault, index: Optional[DisposableVectorIndex] = None):
+        self.vault = vault
+        self.index = index or DisposableVectorIndex(vault)
+
+    def route_query(self, query: str, top_k: int = 3, auto_zoom_depth: int = 1) -> Dict[str, Any]:
+        matches = self.index.search(query, top_k=top_k)
+        resolved = []
+        for nid, score in matches:
+            node = self.vault.zoom(nid, auto_zoom_depth) if auto_zoom_depth > 0 else self.vault.get_node_from_sqlite(nid)
+            if node:
+                resolved.append({"node_id": nid, "score": score, "payload": node})
+        return {"query": query, "matches": resolved, "symbolic_veto_active": True}
+        
         
