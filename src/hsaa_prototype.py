@@ -66,6 +66,23 @@ class EntailmentGuard:
         overlap = len(src_tokens & clm_tokens) / max(len(clm_tokens), 1)
         return (overlap >= threshold), round(overlap, 4)
 
+class PaninianConstraintVeto:
+    """Load-bearing Pāṇinian constraint engine that actively vetoes contradictory or role-mismatched retrievals."""
+
+    @staticmethod
+    def evaluate_retrieval(query: str, node: Dict[str, Any]) -> Tuple[bool, str]:
+        q_root = DhatuOntology.canonicalize("", query)
+        n_root = node.get("dhatu_root", "")
+        sutra = node.get("sanskrit_sutra", "")
+        if "नञ्-निषेध" in sutra or node.get("status") == "REVOKED":
+            return False, "VETOED [नञ्-निषेध]: Symbolic node marked negated/revoked in SQLite store."
+        if any(w in query.lower() for w in ("shield", "protect", "encrypt", "block", "defense")) and n_root != "√rakṣ (to protect / preserve)":
+            return False, f"VETOED [kāraka mismatch]: Query requires √rakṣ [karaṇa], node has {n_root}."
+        if q_root != "√kṛ (to do / transform)" and n_root != "√kṛ (to do / transform)" and q_root != n_root:
+            return False, f"VETOED [√dhātu conflict]: Query root {q_root} conflicts with {n_root}."
+        return True, "VERIFIED [Pāṇinian rule passed]"
+
+
 
 class HSAAVault:
     """SQLite WAL canonical symbolic store where zoom() performs real indexed primary-key queries."""
@@ -154,11 +171,23 @@ class DisposableVectorIndex:
             if node.get("tier") == 0:
                 self.add_node(nid)
 
-    def search(self, query: str, top_k: int = 3) -> List[Tuple[str, float]]:
+        def search(self, query: str, top_k: int = 3, enforce_symbolic_veto: bool = True) -> List[Tuple[str, float]]:
         if self.vectors is None or not self.ids:
             return []
         q = self._embed(query)
         scores = self.vectors @ q
-        order = np.argsort(-scores)[:top_k]
-        return [(self.ids[i], round(float(scores[i]), 4)) for i in order]
+        verified: List[Tuple[str, float]] = []
+        for i in np.argsort(-scores):
+            nid = self.ids[i]
+            node = self.vault.get_node_from_sqlite(nid)
+            if not node:
+                continue
+            if enforce_symbolic_veto:
+                ok, _ = PaninianConstraintVeto.evaluate_retrieval(query, node)
+                if not ok:
+                    continue
+            verified.append((nid, round(float(scores[i]), 4)))
+            if len(verified) >= top_k:
+                break
+        return verified
         
