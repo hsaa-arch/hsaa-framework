@@ -1,4 +1,8 @@
 # Hierarchical Semantic Asymmetric Architecture (HSAA) — `v6.0.0`
+[![HSAA CI](https://github.com/hsaa-arch/hsaa-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/hsaa-arch/hsaa-framework/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hsaa-arch/hsaa-framework?label=Release&color=brightgreen)](https://github.com/hsaa-arch/hsaa-framework/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 
 **License:** Apache-2.0 | **Python:** 3.10+ | **Release:** `v6.0.0` | **Verification:** `DeBERTa-v3-small` Cross-Encoder NLI (`EntailmentGuard`)
 
