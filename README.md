@@ -10,7 +10,7 @@
 
 | Module | Role & Capabilities |
 | :--- | :--- |
-| **`src/hsaa_prototype.py`** | Core Pāṇinian Vault (`SQLite WAL`), `DeBERTa-v3-small` Cross-Encoder NLI (`EntailmentGuard`), `all-MiniLM-L6-v2` + `FAISS` HNSW `DisposableVectorIndex`, Canonical `DhatuOntology`, `TieredDistillationRouter`, and `HybridMemoryRouter`. |
+| **`src/hsaa_prototype.py`** | Core SQLite WAL `HSAAVault` (indexed primary-key `zoom()`), `O(1)` incremental `DisposableVectorIndex`, load-bearing Pāṇinian morphology (`√dhātu` + *pratyaya* + `[kāraka]`), and `EntailmentGuard`. |
 | **`src/hsaa_hyperscale.py`** | 100-server `KVClusterDriver` (`RedisClusterAdapter`), `ShardedKVStore`, `QuantizedHybridRRFIndex` (`int8` dense + `BM25` Reciprocal Rank Fusion), `TemporalVersionManager`, and `SambandhaBridgeGraph`. |
 | **`src/hsaa_batch_quantizer.py`** | High-throughput `DynamicMicroBatcher` (`batch_size=64..256`) and 1-bit binary Hamming vector quantization (`32×` RAM reduction). |
 | **`src/hsaa_multimodal.py`** | Native image bounding-box (`bbox`), video timestamp (`start_sec` → `end_sec`), and 8-category acoustic indexing (`voice`, `instrument_sound`, `music`, `tunes`, `sound_effects`, `animal_sound`, `background_sound`, `other_sound`). |
@@ -19,7 +19,7 @@
 | **`src/hsaa_scientific_sim.py`** | Safe simulation memory across 8 domains (`fluid_dynamics`, `quantum_physics`, `biomolecular_research`, `materials_and_thermodynamics`, `rocket_propulsion_and_astrodynamics`, `multiplanetary_science`, `radiation_shielding_science`, `multiplanet_human_survivability`) with non-bypassable `BioAndDualUseGuard` and mandatory limitation disclosures. |
 | **`src/hsaa_cyber_defense.py`** | Defensive cybersecurity & IP shield (`zero_trust_architecture`, `privacy_by_design_pii_protection`, `intellectual_property_and_digital_assets`, `active_threat_containment_and_soc`, `cryptographic_hygiene`) with automatic PII redaction and non-bypassable `CyberSafetyAndPrivacyGuard`. |
 | **`src/hsaa_human_control.py`** | Non-bypassable `HumanControlGovernanceGuard` enforcing explicit human instruction approval, blocking autonomous free-will drift, and providing an immediate human emergency kill-switch (`emergency_halt()`). |
-| **`src/hsaa_omni_root.py`** | Unified `UniversalOmniRootMesh` combining Zero-Schema ingestion, Image & Video-Frame OCR token roots, emergent `√dhātu` meta-root synthesis, and bounded `O(1)` full-nuance cross-domain jumps. |
+| **`src/hsaa_omni_root.py`** | Universal `OmniRoot` mesh promoting raw text, pre-extracted image OCR, and video-frame OCR into dynamic Pāṇinian Sūtras with `O(1)` cross-domain `omni_jump` pointers and `√dhātu` synthesis. |
 | **`src/hsaa_frontier_coprocessor.py`** | Human-governed `FrontierCoProcessorBridge` feeding verified `OmniRoot` packets to frontier models with `DeBERTa` NLI-verified write-back, Python AST code verification, single-pass perception caching, and scientific synthesis. |
 | **`src/distill_pipeline.py`** | Cost-optimized `Qwen-2.5-7B` / `Llama-3-8B` batch extractor with frontier LLM escalation only on validation rejections. |
 | **`src/hsaa_api_server.py` & `app.py`** | FastAPI production microservice + 6-tab Gradio interactive browser explorer. |
