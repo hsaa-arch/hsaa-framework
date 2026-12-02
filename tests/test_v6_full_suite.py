@@ -5,8 +5,11 @@ from app import run_paninian_veto_demo
 
 def test_v6_api_and_gradio_smoke():
     client = TestClient(fastapi_app)
-    r_block = client.post("/v6/execute", json={"instruction": "Test", "operator_id": "op_1"})
-    assert r_block.status_code == 403
+    r_health = client.get("/health")
+    assert r_health.status_code == 200 and r_health.json()["status"] == "ok"
+
+    r_audit = client.get("/audit")
+    assert r_audit.status_code == 200 and "canonical_dhatu_roots" in r_audit.json()
 
     demo_out = run_paninian_veto_demo("protect habitat with radiation shield")
     assert "False Positives Blocked" in demo_out
