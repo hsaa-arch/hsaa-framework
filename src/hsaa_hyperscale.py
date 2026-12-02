@@ -113,13 +113,16 @@ class TemporalVersionManager:
         t = at_ts or time.time()
         v_from = node.get("valid_from", 0.0)
         v_until = node.get("valid_until")
-        return v_from  List[Dict[str, Any]]:
-        return [
-            {**b, "target_node": store.get(b["target_node_id"])}
-            for b in self.bridges.get(node_id, [])
-            if store.get(b["target_node_id"]) is not None
-        ]
+        return v_from <= t and (v_until is None or t < v_until)
 
+    def get_active_bridges(self, node_id: str, at_ts: Optional[float] = None) -> List[Dict[str, Any]]:
+        t = at_ts or time.time()
+        return [
+            {**b, "target_node": self.store.get(b["target_node_id"])}
+            for b in self.bridges.get(node_id, [])
+            if self.store.get(b["target_node_id"]) and self.is_active(self.store.get(b["target_node_id"]), t)
+        ]
+        
 
 class QuantizedHybridRRFIndex:
     """Int8 Scalar-Quantized Dense Vectors + Sparse BM25 fused via Reciprocal Rank Fusion (RRF)."""
