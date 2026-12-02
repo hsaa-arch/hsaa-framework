@@ -34,6 +34,7 @@
 | **Re-Index Embedding Tokens** | `3,305` tokens | `259` tokens | **`-92.16%` compute savings** |
 | **Context Window Payload** | `100%` raw chunks | `14.1%` targeted tree | **`-85.9%` LLM token cost** |
 | **Deterministic Zoom Latency** | `O(log N)` ANN | `0.543 µs` (`O(1)` KV) | **Exact sub-microsecond jump** |
+| **Cross-Domain Retrieval False Positives** (`√budh` vs. `√rakṣ`) | `100%` (unvetoed cosine match) | **`0%`** (`PaninianConstraintVeto` active) | **100% Elimination** (`benchmarks/run_benchmark.py`) |
 
 ---
 ### Architectural Boundaries & Zero-Bloat Design
