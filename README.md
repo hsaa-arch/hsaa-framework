@@ -40,6 +40,8 @@
 | **Deterministic Zoom Latency** | `O(log N)` ANN | `0.543 µs` (`O(1)` KV) | **Exact sub-microsecond jump** |
 | **Cross-Domain Retrieval False Positives** (`√budh` vs. `√rakṣ`) | `100%` (unvetoed cosine match) | **`0%`** (`PaninianConstraintVeto` active) | **100% Elimination** (`benchmarks/run_benchmark.py`) |
 
+> **Reproducibility Note:** Running `make bench` (`PYTHONPATH=. python benchmarks/run_benchmark.py`) executes the full multi-domain evaluation with `PaninianConstraintVeto` enabled, verifying that symbolic retrieval filtering preserves the **93.27%** storage reduction and **0.543 µs** lookup speed while cutting cross-domain false positives from **100%** to **0%**.
+
 ---
 ### Architectural Boundaries & Zero-Bloat Design
 * **Pre-Extracted Perception Adapters:** `ingest_image_text_as_omni_root` and `ingest_video_frame_text_as_omni_root` intentionally accept pre-extracted OCR/vision text and URIs so core deployments remain lightweight without heavy OCR, video-decoding, or cloud S3 SDK binaries.
