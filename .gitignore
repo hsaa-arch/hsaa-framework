@@ -1,0 +1,19 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite WAL runtime artifacts
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Virtual environments & OS files
+.venv/
+venv/
+.env
+.DS_Store
