@@ -36,6 +36,9 @@
 | **Deterministic Zoom Latency** | `O(log N)` ANN | `0.543 µs` (`O(1)` KV) | **Exact sub-microsecond jump** |
 
 ---
+### Architectural Boundaries & Zero-Bloat Design
+* **Pre-Extracted Perception Adapters:** `ingest_image_text_as_omni_root` and `ingest_video_frame_text_as_omni_root` intentionally accept pre-extracted OCR/vision text and URIs so core deployments remain lightweight without heavy OCR, video-decoding, or cloud S3 SDK binaries.
+* **Built-In Cryptographic & AST Primitives:** Operator HMAC-SHA256 signing (`hmac`, `hashlib`, `secrets`), SQLite WAL persistence (`sqlite3`), and Python syntax auditing (`ast`) rely strictly on the Python 3.11 standard library with zero external attack surface.
 
 ## Quickstart
 
