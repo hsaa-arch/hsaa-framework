@@ -125,7 +125,7 @@ with gr.Blocks(title="HSAA v6.0 Human-Governed OmniRoot Explorer") as demo:
         b4.click(run_sci, [op_id, approved, sdom, ssys, sbnd, sobs], [out4])
 
     with gr.Tab("5. Cyber Defense & IP Shield"):
-            cdom = gr.Dropdown(sorted(DEFENSIVE_DOMAINS.keys()), value="intellectual_property_and_digital_assets", label="Defensive Domain")
+        cdom = gr.Dropdown(sorted(DEFENSIVE_DOMAINS.keys()), value="intellectual_property_and_digital_assets", label="Defensive Domain")
         ctrl_desc = gr.Textbox(label="Defensive Control & IP Policy (PII auto-redacted)", value="Enforce KMS encryption and DLP lock for alice@example.com from 10.0.4.12.")
         with gr.Row(): flog, egress, ipsens = gr.Number(label="Failed Logins / Min", value=12), gr.Number(label="Egress Spike (MB)", value=650), gr.Dropdown(["standard", "high", "critical"], value="critical", label="IP Sensitivity")
         b5, out5 = gr.Button("Evaluate Active Defense & Zoom IP Shield", variant="primary"), gr.JSON(label="Active Containment & PII-Redacted Control")
