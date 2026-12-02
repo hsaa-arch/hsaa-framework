@@ -53,4 +53,20 @@ class Int8EmbeddingQuantizer:
     @staticmethod
     def dequantize(payload: Dict[str, Any]) -> np.ndarray:
         return payload["quantized"].astype(np.float32) * float(payload["scale"])
-      
+
+
+class BinaryHammingQuantizer:
+    """1-bit sign-threshold binary quantizer achieving 32x RAM compression with fast Hamming similarity."""
+
+    @staticmethod
+    def quantize(vec: np.ndarray) -> np.ndarray:
+        arr = np.asarray(vec, dtype=np.float32)
+        return np.packbits((arr >= 0).astype(np.uint8))
+
+    @staticmethod
+    def hamming_similarity(bits_a: np.ndarray, bits_b: np.ndarray) -> float:
+        xor = np.bitwise_xor(bits_a, bits_b)
+        dist = int(sum(bin(int(b)).count("1") for b in xor))
+        total_bits = max(bits_a.size * 8, 1)
+        return round(1.0 - (dist / total_bits), 4)
+        
