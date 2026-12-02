@@ -171,7 +171,7 @@ class DisposableVectorIndex:
             if node.get("tier") == 0:
                 self.add_node(nid)
 
-        def search(self, query: str, top_k: int = 3, enforce_symbolic_veto: bool = True) -> List[Tuple[str, float]]:
+    def search(self, query: str, top_k: int = 3, enforce_symbolic_veto: bool = True) -> List[Tuple[str, float]]:
         if self.vectors is None or not self.ids:
             return []
         q = self._embed(query)
