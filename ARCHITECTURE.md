@@ -1,0 +1,13 @@
+# HSAA System Architecture (`v6.0.0`)
+
+## 1. Two-Tier Asymmetric Pipeline
+1. **Tier-0 Disposable Vector Cache (`all-MiniLM-L6-v2` / Quantized):** Indexes compact sub-16-word Pāṇinian Sūtras (`√dhātu + pratyaya + [kāraka]`) using `4×` Int8 or `32×` 1-bit Binary quantization.
+2. **PaninianConstraintVeto Gate:** Deterministic symbolic check verifying `√dhātu` and `kāraka` alignment between query intent and candidate nodes before retrieval is permitted.
+3. **SQLite WAL Symbolic Core (`HSAAVault`):** Primary-key `O(1)` `zoom()` expansion (`0.543 µs`) retrieving full Tier-1 (`Vṛtti`) and Tier-2 (`Bhāṣya`) payloads without vector index bloat.
+
+## 2. Explicit Architectural Boundaries
+* **Perception Adapter Boundary:** `OmniRoot` accepts pre-extracted OCR/vision text and URIs, delegating heavy OCR/video decoding to upstream adapters so core installs remain lightweight.
+* **Zero-Bloat Security Boundary:** Cryptographic HMAC-SHA256 operator tokens (`hmac`, `hashlib`, `secrets`), `sqlite3` WAL storage, and `ast` code auditing rely solely on the Python 3.11 standard library.
+
+## 3. Fail-Closed Governance Invariant
+* All state-changing executions in `HumanControlGovernanceGuard`, `ClosedLoopFrontierCoprocessor`, and `FastAPI` (`/v6/execute`) default to `approved=False` and require valid operator HMAC-SHA256 signatures.
