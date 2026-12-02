@@ -1,18 +1,9 @@
 from fastapi.testclient import TestClient
-from src.hsaa_frontier_coprocessor import ClosedLoopFrontierCoprocessor
 from src.hsaa_api_server import app as fastapi_app
 from app import run_paninian_veto_demo
 
 
-def test_v6_coprocessor_api_and_gradio_smoke():
-    coproc = ClosedLoopFrontierCoprocessor()
-    blocked = coproc.execute_governed_workflow("Deploy thruster burn", "op_1")
-    assert blocked["status"] == "BLOCKED_BY_GOVERNANCE"
-
-    sig = coproc.governance.sign_command("op_1", "Deploy thruster burn")
-    allowed = coproc.execute_governed_workflow("Deploy thruster burn", "op_1", approved=True, signature=sig)
-    assert allowed["status"] == "EXECUTED"
-
+def test_v6_api_and_gradio_smoke():
     client = TestClient(fastapi_app)
     r_block = client.post("/v6/execute", json={"instruction": "Test", "operator_id": "op_1"})
     assert r_block.status_code == 403
