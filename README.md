@@ -10,7 +10,7 @@
 
 | Module | Role & Capabilities |
 | :--- | :--- |
-| **`src/hsaa_prototype.py`** | Core SQLite WAL `HSAAVault` (indexed primary-key `zoom()`), `O(1)` incremental `DisposableVectorIndex`, load-bearing Pāṇinian morphology (`√dhātu` + *pratyaya* + `[kāraka]`), and `EntailmentGuard`. |
+| **`src/hsaa_prototype.py`** | Core SQLite WAL `HSAAVault` (indexed primary-key `zoom()`), `O(1)` incremental `DisposableVectorIndex`, load-bearing Pāṇinian morphology (`√dhātu` + *pratyaya* + `[kāraka]`), active `PaninianConstraintVeto` retrieval filtering, and `EntailmentGuard`. |
 | **`src/hsaa_hyperscale.py`** | 100-server `KVClusterDriver` (`RedisClusterAdapter`), `ShardedKVStore`, `QuantizedHybridRRFIndex` (`int8` dense + `BM25` Reciprocal Rank Fusion), `TemporalVersionManager`, and `SambandhaBridgeGraph`. |
 | **`src/hsaa_batch_quantizer.py`** | High-throughput `DynamicMicroBatcher` (`batch_size=64..256`) and 1-bit binary Hamming vector quantization (`32×` RAM reduction). |
 | **`src/hsaa_multimodal.py`** | Native image bounding-box (`bbox`), video timestamp (`start_sec` → `end_sec`), and 8-category acoustic indexing (`voice`, `instrument_sound`, `music`, `tunes`, `sound_effects`, `animal_sound`, `background_sound`, `other_sound`). |
