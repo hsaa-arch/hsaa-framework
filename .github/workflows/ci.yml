@@ -1,6 +1,10 @@
 name: HSAA CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
   pytest:
@@ -11,6 +15,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: pytest -q
+      - run: PYTHONPATH=. pytest -v
       - run: PYTHONPATH=. python benchmarks/run_benchmark.py
-        
+      
