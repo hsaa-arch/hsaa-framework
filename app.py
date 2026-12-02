@@ -15,6 +15,20 @@ sci_engine, cyber_engine = ScientificSimulationEngine(vault, vec_index), Defensi
 omni_mesh = UniversalOmniRootMesh(vault)
 
 
+def run_paninian_veto_demo(query: str) -> str:
+    from src.hsaa_prototype import HSAAVault, DisposableVectorIndex, DhatuOntology
+    v = HSAAVault()
+    idx = DisposableVectorIndex(v)
+    s_know = DhatuOntology.synthesize_paninian_sutra("√budh (to awaken / know)", "theory", "Quantum shield theory paper")["sanskrit_sutra"]
+    v.ingest_nodes([{"node_id": "k0", "tier": 0, "dhatu_root": "√budh (to awaken / know)", "sanskrit_sutra": s_know, "literal_meaning": "Quantum shield theory paper", "hooks": []}])
+    idx.add_node("k0")
+    unvetoed = idx.search(query, enforce_symbolic_veto=False)
+    vetoed = idx.search(query, enforce_symbolic_veto=True)
+    return f"Unvetoed Vector Hits: {unvetoed}\nPāṇinian Vetoed Hits: {vetoed} (False Positives Blocked!)"
+
+
+
+
 def _pair(nid0, nid1, root, concept, m0, m1):
     return [
         {"node_id": nid0, "tier": 0, "tier_label": "Sūtra", "dhatu_root": root, "sanskrit_sutra": "सारभूतं ज्ञानं संक्षिप्तसूत्रेण सुरक्षितं तिष्ठति।", "transliteration": "Sārabhūtaṃ jñānaṃ saṃkṣipta-sūtreṇa surakṣitaṃ tiṣṭhati.", "literal_meaning": m0, "hooks": [{"sanskrit_stem": "विस्तृतवृत्ति", "transliteration": "Vistṛta-vṛtti", "concept": concept, "target_node_id": nid1}]},
