@@ -46,6 +46,7 @@
 pip install -r requirements.txt
 pytest -v
 python app.py
+PYTHONPATH=. python benchmarks/run_benchmark.py
 ```
 
 ---
