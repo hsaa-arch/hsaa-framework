@@ -180,3 +180,16 @@ class QuantizedHybridRRFIndex:
         fused.sort(key=lambda x: x, reverse=True)
         return fused[:top_k]
         
+class SambandhaBridgeGraph:
+    """Cross-tree Pāṇinian sambandha relational bridge graph."""
+
+    def __init__(self):
+        self.edges: Dict[str, List[Dict[str, str]]] = {}
+
+    def link(self, from_node_id: str, to_node_id: str, relation: str = "sambandha") -> List[Dict[str, str]]:
+        self.edges.setdefault(from_node_id, []).append({"target_node_id": to_node_id, "relation": relation})
+        return self.edges[from_node_id]
+
+    def get_bridges(self, node_id: str) -> List[Dict[str, str]]:
+        return self.edges.get(node_id, [])
+        
