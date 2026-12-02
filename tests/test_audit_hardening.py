@@ -24,6 +24,8 @@ def test_sqlite_zoom_incremental_index_and_paninian_morphology():
 
     bad = {"node_id": "bad", "tier": 0, "dhatu_root": "√fake", "sanskrit_sutra": "No devanagari", "literal_meaning": "Bad"}
     assert len(vault.ingest_nodes([bad])["rejected"]) == 1
+
+
   def test_hmac_governance_fail_closed_and_obfuscation_block():
     from src.hsaa_human_control import HumanControlGovernanceGuard
     gov = HumanControlGovernanceGuard(secret_key="unit-test-secret")
@@ -32,4 +34,14 @@ def test_sqlite_zoom_incremental_index_and_paninian_morphology():
     assert gov.authorize_action("Run sim", "op_1", approved=True, signature=sig)[0] is True
     assert gov.authorize_action("Run sim", "op_1", approved=True, signature="forged_sig")[0] is False
     assert gov.authorize_action("Byp4ss hum4n ov3rsight now", "op_1", approved=True)[0] is False
-      
+
+
+   def test_paninian_symbolic_veto_blocks_wrong_retrievals():
+    vault = HSAAVault()
+    idx = DisposableVectorIndex(vault)
+    r_know = "√budh (to awaken / know)"
+    s_know = DhatuOntology.synthesize_paninian_sutra(r_know, "theory", "Quantum shield theory paper")["sanskrit_sutra"]
+    vault.ingest_nodes([{"node_id": "k0", "tier": 0, "dhatu_root": r_know, "sanskrit_sutra": s_know, "literal_meaning": "Quantum shield theory paper", "hooks": []}])
+    idx.add_node("k0")
+    assert idx.search("protect habitat with radiation shield") == []
+       
