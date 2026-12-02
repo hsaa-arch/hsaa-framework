@@ -1,0 +1,14 @@
+.git/
+.github/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+tests/
+*.db
+*.db-wal
+*.db-shm
+.venv/
+venv/
+.env
