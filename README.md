@@ -16,7 +16,7 @@
 | :--- | :--- |
 | **`src/hsaa_prototype.py`** | Core SQLite WAL `HSAAVault` (indexed primary-key `zoom()`), `O(1)` incremental `DisposableVectorIndex`, load-bearing Pāṇinian morphology (`√dhātu` + *pratyaya* + `[kāraka]`), active `PaninianConstraintVeto` retrieval filtering, and `EntailmentGuard`. |
 | **`src/hsaa_hyperscale.py`** | 100-server `KVClusterDriver` (`RedisClusterAdapter`), `ShardedKVStore`, `QuantizedHybridRRFIndex` (`int8` dense + `BM25` Reciprocal Rank Fusion), `TemporalVersionManager`, and `SambandhaBridgeGraph`. |
-| **`src/hsaa_batch_quantizer.py`** | High-throughput `DynamicMicroBatcher` (`batch_size=64..256`) and 1-bit binary Hamming vector quantization (`32×` RAM reduction). |
+| **`src/hsaa_batch_quantizer.py`** | Micro-batched query/ingestion pipeline (`DynamicMicroBatcher`) and 4x symmetric scalar Int8 embedding compression (`Int8EmbeddingQuantizer`). |
 | **`src/hsaa_multimodal.py`** | Native image bounding-box (`bbox`), video timestamp (`start_sec` → `end_sec`), and 8-category acoustic indexing (`voice`, `instrument_sound`, `music`, `tunes`, `sound_effects`, `animal_sound`, `background_sound`, `other_sound`). |
 | **`src/hsaa_production_studio.py`** | Fictional adult character vocal profiles (gender, age, pitch, emotion), scene direction cues, and non-bypassable `SafetyEthicsGuard` (strictly excluding minors and harmful scenarios). |
 | **`src/hsaa_world_engine.py`** | Multi-dimensional world modeling (`2D_flat`, `3D_spatial`, `4D_spatiotemporal`, `VR_immersive`, `quantum_branching`, `mythic_astral`) with causal character action and surrounding environment responses. |
