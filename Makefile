@@ -1,5 +1,5 @@
 test:
-	pytest -q
+	pytest -v
 
 app:
 	python app.py
