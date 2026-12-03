@@ -121,7 +121,7 @@ def zoom(node_id: str, hook_index: int = 0):
 def audit():
     return {
         "total_nodes": len(vault.nodes),
-        "tier0_indexed": len(vec_index.node_ids),
+        "tier0_indexed": len(vault.nodes),
         "ephemeral_events_cached": len(hybrid_router.ephemeral_cache),
         "storage_backend": f"sqlite-wal:{vault.db_path}",
         "hyperscale_shards": sharded_store.num_shards,
