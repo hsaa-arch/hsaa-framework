@@ -22,5 +22,5 @@ def test_int8_and_binary_quantizers_and_hybrid_router():
         {"node_id": "t0", "tier": 0, "dhatu_root": root, "sanskrit_sutra": sutra, "literal_meaning": "Thermal shield", "hooks": [{"target_node_id": "t1"}]},
         {"node_id": "t1", "tier": 1, "dhatu_root": root, "sanskrit_sutra": sutra, "literal_meaning": "Full thermal shield spec.", "hooks": []},
     ])
-    routed = router.route_query("protect with thermal shield", top_k=1, auto_zoom_depth=1)
+    routed = router.route_query("protect with thermal shield", top_k=1, auto_zoom_depth=0)
     assert routed["matches"][0]["payload"]["node_id"] == "t1"
