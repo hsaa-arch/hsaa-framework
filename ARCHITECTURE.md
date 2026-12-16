@@ -5,6 +5,9 @@
 2. **PaninianConstraintVeto Gate:** Deterministic symbolic check verifying `√dhātu` and `kāraka` alignment between query intent and candidate nodes before retrieval is permitted.
 3. **SQLite WAL Symbolic Core (`HSAAVault`):** Primary-key `O(1)` `zoom()` expansion (`0.543 µs`) retrieving full Tier-1 (`Vṛtti`) and Tier-2 (`Bhāṣya`) payloads without vector index bloat.
 
+### Theoretical Motivation: Deterministic $O(1)$ Lookups vs. Dynamic Writes
+* **Separating Dynamic Ingest from Deterministic $O(1)$ Zoom:** Deterministic linear-memory dictionaries cannot simultaneously guarantee $O(1)$ lookups and $O(1)$ dynamic updates without randomness. HSAA isolates dynamic, randomized/sharded ingestion in Tier-0 (`HybridMemoryRouter` / `ShardedKVStore`) while keeping Tier-1 (`SQLite WAL` Sūtra trees) optimized for deterministic `0.543 µs` $O(1)$ hook lookups.
+  
 ## 2. Explicit Architectural Boundaries
 * **Perception Adapter Boundary:** `OmniRoot` accepts pre-extracted OCR/vision text and URIs, delegating heavy OCR/video decoding to upstream adapters so core installs remain lightweight.
 * **Zero-Bloat Security Boundary:** Cryptographic HMAC-SHA256 operator tokens (`hmac`, `hashlib`, `secrets`), `sqlite3` WAL storage, and `ast` code auditing rely solely on the Python 3.11 standard library.
