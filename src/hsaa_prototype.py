@@ -202,7 +202,13 @@ class HybridMemoryRouter:
         matches = self.index.search(query, top_k=top_k)
         resolved = []
         for nid, score in matches:
-            node = self.vault.zoom(nid, auto_zoom_depth) if auto_zoom_depth > 0 else self.vault.get_node_from_sqlite(nid)
+            node = self.vault.get_node_from_sqlite(nid)
+            if auto_zoom_depth > 0:
+                for _ in range(auto_zoom_depth):
+                    if node and node.get("hooks"):
+                        node = self.vault.zoom(node["node_id"], 0)
+                    else:
+                        break
             if node:
                 resolved.append({"node_id": nid, "score": score, "payload": node})
         return {"query": query, "matches": resolved, "symbolic_veto_active": True}

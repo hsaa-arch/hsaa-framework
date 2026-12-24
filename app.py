@@ -30,9 +30,11 @@ def run_paninian_veto_demo(query: str) -> str:
 
 
 def _pair(nid0, nid1, root, concept, m0, m1):
+    s0 = DhatuOntology.synthesize_paninian_sutra(root, concept, m0)
+    s1 = DhatuOntology.synthesize_paninian_sutra(root, concept, m1)
     return [
-        {"node_id": nid0, "tier": 0, "tier_label": "Sūtra", "dhatu_root": root, "sanskrit_sutra": "सारभूतं ज्ञानं संक्षिप्तसूत्रेण सुरक्षितं तिष्ठति।", "transliteration": "Sārabhūtaṃ jñānaṃ saṃkṣipta-sūtreṇa surakṣitaṃ tiṣṭhati.", "literal_meaning": m0, "hooks": [{"sanskrit_stem": "विस्तृतवृत्ति", "transliteration": "Vistṛta-vṛtti", "concept": concept, "target_node_id": nid1}]},
-        {"node_id": nid1, "tier": 1, "tier_label": "Vṛtti", "dhatu_root": root, "sanskrit_sutra": "विस्तृतं विवरणं मूलग्रन्थेन सह प्रमाणितं भवति।", "transliteration": "Vistṛtaṃ vivaraṇaṃ mūla-granthena saha pramāṇitaṃ bhavati.", "literal_meaning": m1, "hooks": []},
+        {"node_id": nid0, "tier": 0, "tier_label": "Sūtra", "dhatu_root": root, "sanskrit_sutra": s0["sanskrit_sutra"], "transliteration": s0["transliteration"], "literal_meaning": m0, "hooks": [{"sanskrit_stem": "विस्तृतवृत्ति", "transliteration": "Vistṛta-vṛtti", "concept": concept, "target_node_id": nid1}]},
+        {"node_id": nid1, "tier": 1, "tier_label": "Vṛtti", "dhatu_root": root, "sanskrit_sutra": s1["sanskrit_sutra"], "transliteration": s1["transliteration"], "literal_meaning": m1, "hooks": []},
     ]
 
 
@@ -85,7 +87,6 @@ def run_omni(op_id, approved, nid, modality, raw_txt, media_uri, ts_sec):
     if modality == "image_text": info = omni_mesh.ingest_image_text_as_omni_root(nid, media_uri, raw_txt)
     elif modality == "video_frame_text": info = omni_mesh.ingest_video_frame_text_as_omni_root(nid, media_uri, float(ts_sec), raw_txt)
     else: info = omni_mesh.auto_ingest_unstructured(nid, raw_txt)
-    omni_mesh.weave_existing_vault()
     return {"ingested_omni_root": info, "direct_o1_jumps_with_full_nuance": omni_mesh.omni_jump(nid, include_full_nuance=True)}
 
 

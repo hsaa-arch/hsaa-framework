@@ -8,6 +8,7 @@ on:
 
 jobs:
   pytest:
+    name: test (3.11)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

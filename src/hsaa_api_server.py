@@ -121,12 +121,12 @@ def zoom(node_id: str, hook_index: int = 0):
 def audit():
     return {
         "total_nodes": len(vault.nodes),
-        "tier0_indexed": len(vault.nodes),
-        "ephemeral_events_cached": len(hybrid_router.ephemeral_cache),
+        "tier0_indexed": len(vec_index.ids),
+        "ephemeral_events_cached": len(getattr(hybrid_router, "ephemeral_cache", {})),
         "storage_backend": f"sqlite-wal:{vault.db_path}",
         "hyperscale_shards": sharded_store.num_shards,
-        "canonical_dhatu_roots": len(DhatuOntology.CANONICAL_ROOTS),
-        "vector_backend": vec_index.backend,
+        "canonical_dhatu_roots": len(DhatuOntology.ROOTS),
+        "vector_backend": getattr(vec_index, "backend", "numpy-cosine"),
     }
 from src.hsaa_frontier_coprocessor import FrontierCoProcessorBridge
 

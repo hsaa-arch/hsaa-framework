@@ -25,7 +25,7 @@ def test_aerospace_radiation_and_survivability_simulation():
             "tier": 0,
             "tier_label": "Sūtra",
             "dhatu_root": "√rakṣ (to protect / preserve)",
-            "sanskrit_sutra": "मङ्गलग्रहे विकिरणरक्षणं चक्रीयजीवनतन्त्रं च मानवजीवनं रक्षतः।",
+            "sanskrit_sutra": "मङ्गलग्रहे विकिरणरक्षणं चक्रीयजीवनतन्त्रं च मानवजीवनं रक्षतः। [karaṇa]",
             "transliteration": "Maṅgala-grahe vikiraṇa-rakṣaṇaṃ cakrīya-jīvana-tantraṃ ca mānava-jīvanaṃ rakṣataḥ.",
             "literal_meaning": "Regolith radiation shielding and closed-loop life support sustain adult human survival on Mars.",
             "hooks": [{"sanskrit_stem": "विकिरणरक्षणम्", "transliteration": "Vikiraṇa-rakṣaṇam", "concept": "GCR Shielding & ECLSS", "target_node_id": "mars_t1"}],
@@ -35,7 +35,7 @@ def test_aerospace_radiation_and_survivability_simulation():
             "tier": 1,
             "tier_label": "Vṛtti",
             "dhatu_root": "√rakṣ (to protect / preserve)",
-            "sanskrit_sutra": "द्विमीटरपरिमितं मृदावरणं ब्रह्माण्डकिरणान् न्यूनयति।",
+            "sanskrit_sutra": "द्विमीटरपरिमितं मृदावरणं ब्रह्माण्डकिरणान् न्यूनयति। [karaṇa]",
             "transliteration": "Dvi-mīṭara-parimitaṃ mṛd-āvaraṇaṃ brahmāṇḍa-kiraṇān nyūnayati.",
             "literal_meaning": "Two-meter Martian regolith shielding attenuates Galactic Cosmic Ray dose below annual career limits.",
             "hooks": [],
@@ -47,7 +47,7 @@ def test_aerospace_radiation_and_survivability_simulation():
         nodes,
         {"mars_t1": {"system_description": "Jezero Crater pressurized habitat with 98% O2/H2O ECLSS loop", "key_observables": {"annual_mSv": 180}}},
     )
-  assert isinstance(res, dict) and not res.get("rejected")  
+    assert isinstance(res, dict) and not res.get("rejected")
 
     zoomed = sim.zoom_scientific_state("mars_t0", 0)
     state = zoomed["scientific_state"]

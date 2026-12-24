@@ -115,11 +115,12 @@ class ProductionStudioDirector:
 
     def get_performance_cue(self, node_id: str, hook_index: int = 0) -> Dict[str, Any]:
         """Deterministically zooms into a scene beat and returns exact voice, pitch, emotion & direction specs."""
-        hop = self.vault.zoom(node_id, hook_index)
-        target = hop["target_node"]
+        target = self.vault.zoom(node_id, hook_index)
+        parent = self.vault.get_node_from_sqlite(node_id) or {}
+        hook = parent.get("hooks", [])[hook_index] if hook_index < len(parent.get("hooks", [])) else {}
         return {
-            "scene_beat": hop["hook"].get("concept"),
+            "scene_beat": hook.get("concept"),
             "target_node_id": target["node_id"],
             "production_cue": target.get("production_cue", {}),
-  }
+        }
   
