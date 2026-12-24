@@ -98,13 +98,14 @@ class MultimodalMediaAdapter:
 
     def zoom_to_media_clip(self, node_id: str, hook_index: int = 0) -> Dict[str, Any]:
         """Deterministically traverses a root hook and returns exact image, video, or audio pointer."""
-        hop = self.vault.zoom(node_id, hook_index)
-        target = hop["target_node"]
+        target = self.vault.zoom(node_id, hook_index)
+        parent = self.vault.get_node_from_sqlite(node_id) or {}
+        hook = parent.get("hooks", [])[hook_index] if hook_index < len(parent.get("hooks", [])) else {}
         return {
             "from_node": node_id,
-            "concept": hop["hook"].get("concept"),
+            "concept": hook.get("concept"),
             "target_node_id": target["node_id"],
             "literal_meaning": target["literal_meaning"],
             "media_pointer": target.get("media_ref", {"modality": "text"}),
-                           }
+        }
         

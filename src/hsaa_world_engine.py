@@ -88,11 +88,12 @@ class MultiDimensionalWorldEngine:
 
     def zoom_world_reaction(self, node_id: str, hook_index: int = 0) -> Dict[str, Any]:
         """Deterministically zooms from a world event seed into exact character action & surrounding response."""
-        hop = self.vault.zoom(node_id, hook_index)
-        target = hop["target_node"]
+        target = self.vault.zoom(node_id, hook_index)
+        parent = self.vault.get_node_from_sqlite(node_id) or {}
+        hook = parent.get("hooks", [])[hook_index] if hook_index < len(parent.get("hooks", [])) else {}
         return {
-            "event_hook": hop["hook"].get("concept"),
+            "event_hook": hook.get("concept"),
             "target_node_id": target["node_id"],
             "world_state": target.get("world_state", {}),
-          }
+        }
               

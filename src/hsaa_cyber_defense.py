@@ -137,11 +137,12 @@ class DefensiveCyberMemoryEngine:
 
     def zoom_defensive_control(self, node_id: str, hook_index: int = 0) -> Dict[str, Any]:
         """Deterministically zooms into a defensive security or IP-protection control."""
-        hop = self.vault.zoom(node_id, hook_index)
-        target = hop["target_node"]
+        target = self.vault.zoom(node_id, hook_index)
+        parent = self.vault.get_node_from_sqlite(node_id) or {}
+        hook = parent.get("hooks", [])[hook_index] if hook_index < len(parent.get("hooks", [])) else {}
         return {
-            "control_hook": hop["hook"].get("concept"),
+            "control_hook": hook.get("concept"),
             "target_node_id": target["node_id"],
             "cyber_defense_state": target.get("cyber_defense_state", {}),
-  }
+        }
       

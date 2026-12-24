@@ -112,11 +112,12 @@ class ScientificSimulationEngine:
 
     def zoom_scientific_state(self, node_id: str, hook_index: int = 0) -> Dict[str, Any]:
         """Deterministically zooms into a simulation regime while always surfacing explicit model limitations."""
-        hop = self.vault.zoom(node_id, hook_index)
-        target = hop["target_node"]
+        target = self.vault.zoom(node_id, hook_index)
+        parent = self.vault.get_node_from_sqlite(node_id) or {}
+        hook = parent.get("hooks", [])[hook_index] if hook_index < len(parent.get("hooks", [])) else {}
         return {
-            "regime_hook": hop["hook"].get("concept"),
+            "regime_hook": hook.get("concept"),
             "target_node_id": target["node_id"],
             "scientific_state": target.get("scientific_state", {}),
-}
+        }
         
