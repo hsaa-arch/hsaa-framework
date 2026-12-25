@@ -10,6 +10,9 @@ All notable changes to **`hsaa-framework`** are documented in this file.
 * **Bounded Multi-Hop Causal Reasoner (`src/hsaa_sambandha_reasoner.py`):** Added `SambandhaPathFinder` for bounded `k`-hop traversal over `SambandhaBridgeGraph` constrained at every hop by `PaninianConstraintVeto` (canonical `√dhātu` + `kāraka` role continuity, active-path cycle detection, and fail-closed rejection of cross-domain, revoked, or dangling bridge hops).
 * **API Endpoint (`POST /v6/reason-multihop`):** Exposed `POST /v6/reason-multihop` in `src/hsaa_api_server.py` returning HTTP `200` with verified paths, HTTP `403` fail-closed when no valid causal path exists, and HTTP `400` for out-of-range `max_hops`.
 * **Tests:** Added unit and API coverage in `tests/test_sambandha_reasoner.py`.
+* **Transactional Batch Ingestor (`src/hsaa_batch_ingest.py`):** Added `BatchSutraIngestor` for single-transaction SQLite WAL bulk ingestion (`nodes` + `vector_cache`) with automatic `PaninianConstraintVeto` tagging (`VERIFIED`/`VETOED`), `Int8` (`4×`) and `Binary` (`32×`) vector quantization, and optional `atomic=True` rollback.
+* **API Endpoint (`POST /v6/ingest-batch`):** Exposed `POST /v6/ingest-batch` in `src/hsaa_api_server.py` returning HTTP `200` on commit, HTTP `422` on atomic rollback, and HTTP `400` for unsupported quantization modes.
+* **Tests:** Added unit, performance, and API coverage in `tests/test_batch_ingest.py`.
 
 ## [`v6.0.0`] — Current Release
 ### Added

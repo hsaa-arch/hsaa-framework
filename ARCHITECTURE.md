@@ -19,3 +19,7 @@
 ## 4. Bounded Multi-Hop Causal Reasoning
 * `SambandhaPathFinder` (`src/hsaa_sambandha_reasoner.py`, exposed via `POST /v6/reason-multihop`) performs bounded `k`-hop BFS causal traversal over `SambandhaBridgeGraph`.
 * Every hop is gated fail-closed by `PaninianConstraintVeto`, requiring exact canonical `√dhātu` and `kāraka` role continuity, rejecting cross-domain/revoked/dangling hops, and detecting cycles along active paths.
+
+## 5. Transactional Batch Ingestion
+* `BatchSutraIngestor` (`src/hsaa_batch_ingest.py`, exposed via `POST /v6/ingest-batch`) writes validated canonical nodes and quantized vectors (`Int8EmbeddingQuantizer` `4×` and/or `BinaryHammingQuantizer` `32×`) inside a single SQLite WAL `BEGIN IMMEDIATE` transaction, with optional `atomic=True` rollback on any validation failure.
+* Each ingested node is automatically tagged via `PaninianConstraintVeto` (`VERIFIED` / `VETOED`); vetoed nodes remain auditable in SQLite but are excluded from the active Tier-0 vector index.
