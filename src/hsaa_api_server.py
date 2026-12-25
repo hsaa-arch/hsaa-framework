@@ -223,6 +223,36 @@ def reason_multihop(payload: MultiHopReasonPayload):
     return result
 
 
+from src.hsaa_batch_ingest import BatchSutraIngestor
+
+batch_ingestor = BatchSutraIngestor(vault=vault, vec_index=vec_index, store=sharded_store)
+
+
+class BatchIngestPayload(BaseModel):
+    nodes: List[Dict[str, Any]]
+    source_text: Optional[str] = ""
+    query_context: Optional[str] = None
+    quantization: str = "both"
+    atomic: bool = False
+
+
+@app.post("/v6/ingest-batch")
+def ingest_batch_v6(payload: BatchIngestPayload):
+    try:
+        result = batch_ingestor.ingest_batch(
+            nodes=payload.nodes,
+            source_text=payload.source_text or "",
+            query_context=payload.query_context,
+            quantization=payload.quantization,
+            atomic=payload.atomic,
+        )
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    if result["rolled_back"]:
+        raise HTTPException(status_code=422, detail=result)
+    return result
+
+
 @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()
