@@ -10,7 +10,8 @@
   
 ## 2. Explicit Architectural Boundaries
 * **Perception Adapter Boundary:** `OmniRoot` accepts pre-extracted OCR/vision text and URIs, delegating heavy OCR/video decoding to upstream adapters so core installs remain lightweight.
-* **Zero-Bloat Security Boundary:** Cryptographic HMAC-SHA256 operator tokens (`hmac`, `hashlib`, `secrets`), `sqlite3` WAL storage, and `ast` code auditing rely solely on the Python 3.11 standard library.
+* **Zero-Bloat Security Boundary:** Cryptographic HMAC-SHA256 operator tokens (`hmac`, `hashlib`, `secrets`), Wegman–Carter polynomial MACs over the Mersenne prime field $2^{127} - 1$ (`InformationTheoreticGovernanceGuard`), `sqlite3` WAL storage, and `ast` code auditing rely solely on the Python 3.11 standard library.
 
 ## 3. Fail-Closed Governance Invariant
-* All state-changing executions in `HumanControlGovernanceGuard`, `ClosedLoopFrontierCoprocessor`, and `FastAPI` (`/v6/execute`) default to `approved=False` and require valid operator HMAC-SHA256 signatures.
+* All state-changing executions in `HumanControlGovernanceGuard`, `InformationTheoreticGovernanceGuard`, `ClosedLoopFrontierCoprocessor`, and `FastAPI` (`/v6/execute`, `/v6/execute-it`) default to `approved=False` and require valid operator signatures/tags.
+* `InformationTheoreticGovernanceGuard` (`POST /v6/execute-it`) enforces single-use Wegman–Carter one-time-pad tags over $\mathbb{F}_{2^{127}-1}$ verified in constant time (`hmac.compare_digest`), with strict `consumed_nonces` replay protection and one-time pad destruction after consumption.

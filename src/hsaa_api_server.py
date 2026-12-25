@@ -162,6 +162,39 @@ def coprocessor_verify_code(code_node_id: str, task_spec: str, generated_code: s
         return coprocessor.verify_and_commit_code(code_node_id, task_spec, generated_code, operator_id, approved, signature)
     except (KeyError, PermissionError) as err:
         raise HTTPException(status_code=403, detail=str(err)) 
+from src.hsaa_it_governance import InformationTheoreticGovernanceGuard
+
+it_gov = InformationTheoreticGovernanceGuard()
+
+
+class ITExecutePayload(BaseModel):
+    action_text: str
+    operator_id: Optional[str] = None
+    approved: bool = False
+    nonce: Optional[str] = None
+    tag: Optional[str] = None
+
+
+@app.post("/v6/execute-it")
+def execute_it(payload: ITExecutePayload):
+    ok, msg = it_gov.authorize_action(
+        action_text=payload.action_text,
+        operator_id=payload.operator_id,
+        approved=payload.approved,
+        nonce=payload.nonce,
+        tag=payload.tag,
+    )
+    if not ok:
+        raise HTTPException(status_code=403, detail=msg)
+    return {
+        "authorized": True,
+        "operator_id": payload.operator_id.strip() if payload.operator_id else "",
+        "nonce": payload.nonce.strip() if payload.nonce else "",
+        "message": msg,
+        "scheme": "wegman-carter-mersenne-127",
+    }
+
+
 @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()

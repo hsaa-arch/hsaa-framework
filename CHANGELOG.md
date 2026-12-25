@@ -2,6 +2,12 @@
 
 All notable changes to **`hsaa-framework`** are documented in this file.
 
+## [Unreleased]
+### Added
+* **Information-Theoretic Governance Guard (`src/hsaa_it_governance.py`):** Added `InformationTheoreticGovernanceGuard` implementing a one-time Wegman–Carter polynomial MAC over the Mersenne prime field $2^{127} - 1$ using only the Python standard library, with fail-closed `approved=False` defaults, constant-time `hmac.compare_digest` verification, `consumed_nonces` replay protection, one-time pad destruction, autonomous bypass screening, and emergency kill-switch controls.
+* **API Endpoint (`POST /v6/execute-it`):** Exposed `POST /v6/execute-it` in `src/hsaa_api_server.py` backed by `InformationTheoreticGovernanceGuard`, returning HTTP `403` on missing approval, invalid/missing tags, replayed nonces, active kill-switch, or autonomous bypass attempts.
+* **Tests:** Added unit and API coverage in `tests/test_it_governance.py`.
+
 ## [`v6.0.0`] — Current Release
 ### Added
 * **Active Symbolic Retrieval Gate:** Wired `PaninianConstraintVeto` directly into `DisposableVectorIndex` and `HybridMemoryRouter` (`√dhātu` + `kāraka` alignment), reducing cross-domain retrieval false positives from **100%** to **0%**.
