@@ -7,6 +7,9 @@ All notable changes to **`hsaa-framework`** are documented in this file.
 * **Information-Theoretic Governance Guard (`src/hsaa_it_governance.py`):** Added `InformationTheoreticGovernanceGuard` implementing a one-time Wegman–Carter polynomial MAC over the Mersenne prime field $2^{127} - 1$ using only the Python standard library, with fail-closed `approved=False` defaults, constant-time `hmac.compare_digest` verification, `consumed_nonces` replay protection, one-time pad destruction, autonomous bypass screening, and emergency kill-switch controls.
 * **API Endpoint (`POST /v6/execute-it`):** Exposed `POST /v6/execute-it` in `src/hsaa_api_server.py` backed by `InformationTheoreticGovernanceGuard`, returning HTTP `403` on missing approval, invalid/missing tags, replayed nonces, active kill-switch, or autonomous bypass attempts.
 * **Tests:** Added unit and API coverage in `tests/test_it_governance.py`.
+* **Bounded Multi-Hop Causal Reasoner (`src/hsaa_sambandha_reasoner.py`):** Added `SambandhaPathFinder` for bounded `k`-hop traversal over `SambandhaBridgeGraph` constrained at every hop by `PaninianConstraintVeto` (canonical `√dhātu` + `kāraka` role continuity, active-path cycle detection, and fail-closed rejection of cross-domain, revoked, or dangling bridge hops).
+* **API Endpoint (`POST /v6/reason-multihop`):** Exposed `POST /v6/reason-multihop` in `src/hsaa_api_server.py` returning HTTP `200` with verified paths, HTTP `403` fail-closed when no valid causal path exists, and HTTP `400` for out-of-range `max_hops`.
+* **Tests:** Added unit and API coverage in `tests/test_sambandha_reasoner.py`.
 
 ## [`v6.0.0`] — Current Release
 ### Added

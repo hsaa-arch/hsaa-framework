@@ -15,3 +15,7 @@
 ## 3. Fail-Closed Governance Invariant
 * All state-changing executions in `HumanControlGovernanceGuard`, `InformationTheoreticGovernanceGuard`, `ClosedLoopFrontierCoprocessor`, and `FastAPI` (`/v6/execute`, `/v6/execute-it`) default to `approved=False` and require valid operator signatures/tags.
 * `InformationTheoreticGovernanceGuard` (`POST /v6/execute-it`) enforces single-use Wegman–Carter one-time-pad tags over $\mathbb{F}_{2^{127}-1}$ verified in constant time (`hmac.compare_digest`), with strict `consumed_nonces` replay protection and one-time pad destruction after consumption.
+
+## 4. Bounded Multi-Hop Causal Reasoning
+* `SambandhaPathFinder` (`src/hsaa_sambandha_reasoner.py`, exposed via `POST /v6/reason-multihop`) performs bounded `k`-hop BFS causal traversal over `SambandhaBridgeGraph`.
+* Every hop is gated fail-closed by `PaninianConstraintVeto`, requiring exact canonical `√dhātu` and `kāraka` role continuity, rejecting cross-domain/revoked/dangling hops, and detecting cycles along active paths.

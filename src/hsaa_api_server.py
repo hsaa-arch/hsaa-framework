@@ -195,6 +195,34 @@ def execute_it(payload: ITExecutePayload):
     }
 
 
+from src.hsaa_sambandha_reasoner import SambandhaPathFinder
+
+path_finder = SambandhaPathFinder(vault=vault, bridge_graph=bridge_graph, store=sharded_store)
+
+
+class MultiHopReasonPayload(BaseModel):
+    start_node_id: str
+    query: str
+    target_node_id: Optional[str] = None
+    max_hops: int = 3
+
+
+@app.post("/v6/reason-multihop")
+def reason_multihop(payload: MultiHopReasonPayload):
+    try:
+        result = path_finder.find_causal_paths(
+            start_node_id=payload.start_node_id,
+            query=payload.query,
+            target_node_id=payload.target_node_id,
+            max_hops=payload.max_hops,
+        )
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    if not result["accepted"]:
+        raise HTTPException(status_code=403, detail=result)
+    return result
+
+
 @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()
