@@ -253,6 +253,42 @@ def ingest_batch_v6(payload: BatchIngestPayload):
     return result
 
 
+from src.hsaa_compute_router import MatrixComputeBypassRouter
+from src.hsaa_protocols import create_default_registry
+
+plugin_registry = create_default_registry()
+compute_router = MatrixComputeBypassRouter(
+    registry=plugin_registry,
+    vault=vault,
+    path_finder=path_finder,
+    it_gov=it_gov,
+)
+
+
+class RouteComputePayload(BaseModel):
+    workload_type: str
+    params: Dict[str, Any] = {}
+    matrix_dim: int = 0
+    omega_exponent: Optional[float] = None
+
+
+@app.post("/v6/route-compute")
+def route_compute(payload: RouteComputePayload):
+    try:
+        decision = compute_router.route(
+            workload_type=payload.workload_type,
+            params=payload.params,
+            matrix_dim=payload.matrix_dim,
+            omega_exponent=payload.omega_exponent,
+        )
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    data = decision.to_dict()
+    if not decision.accepted:
+        raise HTTPException(status_code=403, detail=data)
+    return data
+
+
 @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()

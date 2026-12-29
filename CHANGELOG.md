@@ -15,6 +15,9 @@ All notable changes to **`hsaa-framework`** are documented in this file.
 * **Tests:** Added unit, performance, and API coverage in `tests/test_batch_ingest.py`.
 * **Model-Agnostic Protocols & Plugin Registry (`src/hsaa_protocols.py`):** Added pure-stdlib `@runtime_checkable` `typing.Protocol` interfaces (`NeuralEncoderProtocol`, `FrontierReasonerProtocol`, `LatentWorldModelProtocol`, `SymbolicVerifierProtocol`, `GovernanceKernelProtocol`), frozen dataclass response types, an immutable-core `HSAAPluginRegistry` for runtime swapping of neural/world-model backends (`encoder`, `reasoner`, `world_model`) while locking `verifier` and `governance`, and zero-dependency stdlib reference adapters (`create_default_registry()`).
 * **Tests:** Added unit, stdlib-purity, and contract-validation coverage in `tests/test_protocols.py`.
+* **Omega-Invariant Compute Router (`src/hsaa_compute_router.py`):** Added `MatrixComputeBypassRouter` integrated with `HSAAPluginRegistry`, routing dense continuous workloads (`neural_encode`, `frontier_reason`, `latent_rollout`) to pluggable backends with automatic ω scaling (including optimal `O(N^2)`) while bypassing matmul entirely for `O(1)`/`O(k)` symbolic paths (`memory_lookup`, `symbolic_veto`, `multihop_reasoning`, `it_governance`).
+* **API Endpoint (`POST /v6/route-compute`):** Exposed `POST /v6/route-compute` in `src/hsaa_api_server.py` returning HTTP `200` on accepted executions, HTTP `403` fail-closed on veto/governance/lookup rejections, and HTTP `400` on invalid workloads or bounds.
+* **Tests & Docs:** Added unit and API coverage in `tests/test_compute_router.py` and added the dense `O(N^ω)` vs. HSAA `O(1)` symbolic bypass comparison table to `ARCHITECTURE.md`.
 
 ## [`v6.0.0`] — Current Release
 ### Added

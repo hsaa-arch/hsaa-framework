@@ -28,3 +28,16 @@
 * `src/hsaa_protocols.py` defines pure-stdlib `@runtime_checkable` `typing.Protocol` contracts (`NeuralEncoderProtocol`, `FrontierReasonerProtocol`, `LatentWorldModelProtocol`, `SymbolicVerifierProtocol`, and `GovernanceKernelProtocol`) with frozen dataclass value types and zero third-party dependencies.
 * `HSAAPluginRegistry` allows runtime validation and atomic swapping of pluggable backends (`encoder`, `reasoner`, `world_model`) with an immutable `swap_log`, while locking core invariants (`verifier`, `governance`) against registration, swapping, unregistration, or attribute mutation.
 * Lightweight stdlib reference adapters (`StdlibHashEncoderAdapter`, `StdlibTemplateReasonerAdapter`, `StdlibCausalWorldModelAdapter`, `PaninianSymbolicVerifierAdapter`, `DefaultGovernanceKernelAdapter`) ensure out-of-the-box execution without optional ML SDKs.
+
+## 7. Omega-Invariant Compute Routing (`MatrixComputeBypassRouter`)
+* `src/hsaa_compute_router.py` (exposed via `POST /v6/route-compute`) separates ω-dependent continuous neural compute from ω-invariant symbolic execution:
+  * **Dense Continuous Plane (`omega_dependent=True`):** `neural_encode`, `frontier_reason`, and `latent_rollout` dispatch to pluggable `HSAAPluginRegistry` backends, automatically tracking dense matrix multiplication exponent ω (`2.371339` default, scaling cleanly to `optimal_quadratic_O(N^2)` when ω reaches `2.0`).
+  * **Symbolic Bypass Plane (`omega_dependent=False`):** `memory_lookup`, `symbolic_veto`, `multihop_reasoning`, and `it_governance` bypass dense matrix multiplication entirely via `O(1)` / `O(k)` deterministic paths.
+
+| Workload | Dense Lab Stack (`O(N^ω)`) | HSAA Symbolic Bypass | Depends on `ω`? | Scaling Tier |
+| :--- | :--- | :--- | :---: | :--- |
+| **Memory Lookup / Zoom** | `O(N^ω)` attention / ANN scan | `O(1)` SQLite WAL primary-key lookup (`HSAAVault`) | **No** | `omega_invariant` |
+| **Symbolic Constraint Veto** | `O(N^ω)` reward/classifier pass | `O(1)` `PaninianConstraintVeto` (`√dhātu` + `kāraka`) | **No** | `omega_invariant` |
+| **Multi-Hop Causal Reasoning** | `O(k · N^ω)` dense autoregressive chain | `O(k)` `SambandhaPathFinder` bounded BFS | **No** | `omega_invariant` |
+| **Governance Authorization** | `O(N^ω)` policy LLM guardrail | `O(1)` Wegman–Carter MAC (`2^127 - 1`, `hmac.compare_digest`) | **No** | `omega_invariant` |
+| **Neural Encoding / Reasoning / Rollout** | `O(N^ω)` fixed dense stack | Pluggable `HSAAPluginRegistry` backends (auto-scales to `O(N^2)`) | **Yes** | `subcubic_fast_O(N^omega)` → `optimal_quadratic_O(N^2)` |
