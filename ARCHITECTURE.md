@@ -51,3 +51,12 @@
   3. **Multi-Agent Joint Trajectories (`mode="multi_agent"`):** Cooperative (goal-seeking + repulsive deconfliction), adversarial (pursuit/intercept), and neutral agent rollouts with pairwise separation margins and threat proximity tracking.
 * **Fail-Closed Projection:** Every imagined trajectory (single or multi-branch) is projected through `PaninianConstraintVeto` (`O(1)` `symbolic_bypass` via `MatrixComputeBypassRouter`) and `MultiAgentWorldEngine` (`SafetyEthicsGuard` + dimensional/collision safety). Cross-domain hallucinations, revoked nodes (`नञ्-निषेध`), physical invariant violations, and unsafe multi-agent collisions are pruned fail-closed (HTTP `403` when no trajectory survives or `strict_all=True` rejects any branch).
 
+## 9. Bounded Recursive Self-Improvement (`BoundedRecursiveSelfImprover`)
+* `src/hsaa_rsi_optimizer.py` (exposed via `POST /v6/rsi-evolve`) performs deterministic, seeded closed-loop evolutionary optimization strictly over mutable HSAA hyperparameters:
+  * **Quantization cutoffs:** `int8_clip_percentile`, `binary_threshold`, `quantization_mode_weight`.
+  * **Sūtra pruning thresholds:** `entailment_threshold`, `sutra_max_words` (capped at `16`), `similarity_prune_threshold`.
+  * **Latent imagination parameters:** `imagination_steps` (`K`), `imagination_temperature`.
+* **Multi-Objective Fitness & Anti-Reward-Hacking:** Scores candidates deterministically on storage compression ratio, zoom/query/rollout latency, and quantization cosine fidelity, while disqualifying any candidate violating the hard **0% `PaninianConstraintVeto` false-positive invariant**, true-positive recall floor, or quantization fidelity floor.
+* **Constitutional Immutability & Promotion Gate:** `CONSTITUTIONAL_IMMUTABLES` (`MappingProxyType`) and SHA-256 code-object fingerprints seal `PaninianConstraintVeto.evaluate_retrieval`, `InformationTheoreticGovernanceGuard.authorize_action`, and fail-closed `approved=False` defaults against mutation or tampering. Promoting any winning candidate requires `promote=True`, strict fitness improvement, `0` invariant violations, AND a single-use `InformationTheoreticGovernanceGuard` Wegman–Carter polynomial MAC tag (`approved=True`, `operator_id`, `nonce`, `tag`) bound by default to `RSI_PROMOTE:<candidate_hash>`.
+
+
