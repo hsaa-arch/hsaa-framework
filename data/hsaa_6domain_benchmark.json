@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "description": "Deterministic 6-domain HSAA benchmark corpus (raw Tier-1 sections + Tier-0 seeds).",
+  "domains": [
+    {
+      "domain": "quantum_computing",
+      "dhatu_root": "√budh (to awaken / know)",
+      "tier0_seed": "Qubits in superposition and entanglement let quantum processors know answers classical machines cannot reach.",
+      "query": "How do qubits in superposition let quantum processors reach answers faster?",
+      "answer_section": 0,
+      "sections": [
+        "Quantum computers store information in qubits, which unlike classical bits can occupy a superposition of zero and one at the same moment. Researchers observe this behaviour through interference experiments in which amplitudes add or cancel, and the resulting probability distribution reveals which computational paths were favoured by the algorithm.",
+        "Entanglement links the states of several qubits so that measuring one immediately constrains the outcome of the others. Algorithms such as Shor's factoring routine and Grover's search exploit these correlations, which is why entangled registers are considered the central resource that separates quantum processors from conventional digital hardware.",
+        "Decoherence is the main engineering obstacle. Interactions with heat, stray fields and vibration cause qubits to lose phase information within microseconds, so laboratories cool superconducting chips to millikelvin temperatures and wrap them in layered magnetic shielding to extend coherence long enough to finish a computation.",
+        "Error correction spreads one logical qubit across many physical qubits. Surface codes, for example, arrange physical qubits on a two dimensional lattice and repeatedly check parity between neighbours, allowing the processor to detect and undo bit flips and phase flips before they corrupt the final answer."
+      ]
+    },
+    {
+      "domain": "cybersecurity",
+      "dhatu_root": "√rakṣ (to protect / preserve)",
+      "tier0_seed": "Layered encryption, key rotation and intrusion monitoring protect enterprise data against theft and tampering.",
+      "query": "Which encryption and monitoring controls protect enterprise data from attackers?",
+      "answer_section": 0,
+      "sections": [
+        "Enterprise security teams protect sensitive records with encryption at rest and in transit. Disk volumes are sealed with AES keys held in hardware security modules, and every connection between services is wrapped in mutually authenticated TLS so that intercepted traffic is useless to an eavesdropper sitting on the network.",
+        "Key management is often the weakest link. Mature programmes rotate keys on a fixed schedule, separate the duties of the people who can create and use them, and log every cryptographic operation so that auditors can reconstruct exactly which identity decrypted which object and when it happened.",
+        "Intrusion detection systems compare live telemetry from endpoints and gateways against known attack signatures and statistical baselines. When an anomaly crosses a threshold the platform raises an alert, isolates the affected host and preserves memory images so incident responders can investigate without destroying evidence.",
+        "Defense in depth assumes that any single control will eventually fail. Firewalls, least privilege access, application sandboxing, phishing resistant authentication and offline backups are layered so that an attacker who bypasses one safeguard still faces several more before reaching the data that matters."
+      ]
+    },
+    {
+      "domain": "coastal_ecology",
+      "dhatu_root": "√sthā (to exist / stand)",
+      "tier0_seed": "Mangrove and seagrass habitat stands as nursery ground for fish and stores carbon in coastal sediment.",
+      "query": "Where does mangrove habitat exist as nursery ground for coastal fish?",
+      "answer_section": 0,
+      "sections": [
+        "Mangrove forests exist along sheltered tropical coastlines where salt tolerant trees anchor themselves in soft mud with arching prop roots. The tangled root network slows tidal currents, traps fine sediment and gives juvenile fish, crabs and shrimp a refuge from larger predators during their most vulnerable life stages.",
+        "Seagrass meadows grow in shallow, clear water just offshore from many mangrove belts. Their dense leaves baffle waves and their rhizomes bind the seabed, so the meadows reduce shoreline erosion while feeding turtles, dugongs and grazing invertebrates that in turn support commercially important fisheries.",
+        "Both ecosystems bury large quantities of organic carbon in waterlogged sediment where decomposition is slow. Per hectare, this so called blue carbon can exceed the storage of many terrestrial forests, which is why coastal restoration is increasingly counted in national climate commitments and carbon offset markets.",
+        "Aquaculture ponds, coastal development and declining water quality have removed a large share of the original mangrove and seagrass area. Restoration projects now replant seedlings, reopen tidal channels and limit nutrient runoff from farms so that degraded sites can recover their nursery and carbon storage functions."
+      ]
+    },
+    {
+      "domain": "network_routing",
+      "dhatu_root": "√gam (to move / transmit)",
+      "tier0_seed": "Routers move packets across autonomous systems using BGP path selection, congestion control and traffic engineering.",
+      "query": "How do routers move packets between autonomous systems on the internet?",
+      "answer_section": 0,
+      "sections": [
+        "The internet is a federation of autonomous systems, each operated by a carrier, cloud provider or enterprise. Border Gateway Protocol lets these systems advertise which address prefixes they can reach, and every router picks a preferred path based on policy, path length and commercial relationships with its neighbours.",
+        "Inside a single network, interior protocols such as OSPF and IS-IS flood link state information so that every router can compute shortest paths with Dijkstra's algorithm. When a fibre is cut the topology update propagates within milliseconds and traffic is rerouted around the failure without operator intervention.",
+        "Congestion control keeps shared links usable. TCP senders probe for available bandwidth, back off when packets are dropped or delayed, and newer algorithms like BBR model the bottleneck rate directly so that long distance transfers achieve high throughput without building excessive queues in intermediate buffers.",
+        "Traffic engineering gives operators finer control than shortest path alone. Segment routing and MPLS tunnels pin high value traffic onto specific links, spread load across parallel circuits and reserve capacity for latency sensitive services such as voice, video conferencing and financial market data feeds."
+      ]
+    },
+    {
+      "domain": "additive_manufacturing",
+      "dhatu_root": "√kṛ (to do / transform)",
+      "tier0_seed": "Additive manufacturing builds metal parts layer by layer, cutting tooling cost and enabling lightweight lattice designs.",
+      "query": "How does additive manufacturing build metal parts layer by layer?",
+      "answer_section": 0,
+      "sections": [
+        "Additive manufacturing builds a part by depositing or fusing material one thin layer at a time instead of cutting it from a solid block. In laser powder bed fusion a recoater spreads fine metal powder across a build plate and a scanning laser melts only the regions that belong to the current cross section.",
+        "Because no dedicated tooling is required, short production runs and one off replacement parts become economical. Aerospace and medical device companies use the process to consolidate assemblies of many machined pieces into a single printed component, reducing weight, inventory and the number of joints that can fail.",
+        "Designers exploit the freedom of the process with internal lattices, conformal cooling channels and topology optimised shapes that conventional machining could never produce. Software removes material wherever the predicted loads are low, yielding brackets and housings that are far lighter yet still meet stiffness targets.",
+        "Printed metal parts usually need post processing before use. Heat treatment relieves residual thermal strain, hot isostatic pressing closes internal porosity, and critical surfaces are machined and polished. Each build is documented with sensor logs so quality engineers can trace defects back to specific layers."
+      ]
+    },
+    {
+      "domain": "observational_astronomy",
+      "dhatu_root": "√budh (to awaken / know)",
+      "tier0_seed": "Telescopes observe exoplanet transits and spectra so astronomers learn planetary size, orbit and atmosphere.",
+      "query": "How do astronomers observe exoplanet transits to learn planetary size?",
+      "answer_section": 0,
+      "sections": [
+        "When a planet crosses in front of its host star, the star's brightness dips by a tiny fraction. Space telescopes observe thousands of stars continuously, and the depth, duration and repetition of these transit dips let astronomers learn the planet's radius relative to the star and the period of its orbit.",
+        "Radial velocity surveys complement transits. As a planet orbits, it tugs its star back and forth, shifting spectral lines toward blue and then red. Combining the measured wobble with the transit radius yields the planet's mass and bulk density, which distinguishes rocky worlds from gas giants.",
+        "During a transit some starlight filters through the planet's atmosphere. Spectrographs record which wavelengths are absorbed, revealing water vapour, carbon dioxide, methane or sodium. The James Webb Space Telescope has extended this technique to smaller and cooler planets than earlier instruments could study.",
+        "Ground based observatories use adaptive optics to cancel atmospheric blurring and coronagraphs to block the glare of the host star. These tools allow astronomers to image young giant planets directly and to measure their thermal emission, adding temperature and cloud structure to the catalogue of known exoplanet properties."
+      ]
+    }
+  ]
+}

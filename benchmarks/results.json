@@ -1,0 +1,99 @@
+{
+  "smoke": {
+    "records": 3,
+    "raw_index_chars": 2435,
+    "hsaa_seed_chars": 324,
+    "storage_reduction_pct": 86.69,
+    "median_sqlite_zoom_us": 26.158,
+    "unvetoed_false_positives": 1,
+    "paninian_vetoed_false_positives": 0
+  },
+  "six_domain": {
+    "domains": 6,
+    "tier1_sections": 24,
+    "flat_index_chars": 7599,
+    "hsaa_index_chars": 665,
+    "storage_reduction_pct": 91.25,
+    "flat_index_tokens": 1118,
+    "hsaa_index_tokens": 89,
+    "token_reduction_pct": 92.04,
+    "flat_context_chars": 7599,
+    "hsaa_context_chars": 2593,
+    "context_payload_pct": 34.12,
+    "context_reduction_pct": 65.88,
+    "retrieved_unvetoed": 36,
+    "cross_domain_fp_unvetoed": 30,
+    "cross_domain_fp_rate_unvetoed_pct": 83.33,
+    "retrieved_vetoed": 17,
+    "cross_domain_fp_vetoed": 11,
+    "cross_domain_fp_rate_vetoed_pct": 64.71,
+    "zoom_repetitions_per_domain": 2000,
+    "median_sqlite_zoom_us": 10.204,
+    "per_domain": [
+      {
+        "domain": "quantum_computing",
+        "query_root": "√budh (to awaken / know)",
+        "own_seed_retrieved_vetoed": true,
+        "cross_domain_fp_unvetoed": 5,
+        "cross_domain_fp_vetoed": 2,
+        "vetoed_false_positive_domains": [
+          "additive_manufacturing",
+          "observational_astronomy"
+        ]
+      },
+      {
+        "domain": "cybersecurity",
+        "query_root": "√rakṣ (to protect / preserve)",
+        "own_seed_retrieved_vetoed": true,
+        "cross_domain_fp_unvetoed": 5,
+        "cross_domain_fp_vetoed": 0,
+        "vetoed_false_positive_domains": []
+      },
+      {
+        "domain": "coastal_ecology",
+        "query_root": "√sthā (to exist / stand)",
+        "own_seed_retrieved_vetoed": true,
+        "cross_domain_fp_unvetoed": 5,
+        "cross_domain_fp_vetoed": 1,
+        "vetoed_false_positive_domains": [
+          "additive_manufacturing"
+        ]
+      },
+      {
+        "domain": "network_routing",
+        "query_root": "√gam (to move / transmit)",
+        "own_seed_retrieved_vetoed": true,
+        "cross_domain_fp_unvetoed": 5,
+        "cross_domain_fp_vetoed": 1,
+        "vetoed_false_positive_domains": [
+          "additive_manufacturing"
+        ]
+      },
+      {
+        "domain": "additive_manufacturing",
+        "query_root": "√kṛ (to do / transform)",
+        "own_seed_retrieved_vetoed": true,
+        "cross_domain_fp_unvetoed": 5,
+        "cross_domain_fp_vetoed": 5,
+        "vetoed_false_positive_domains": [
+          "coastal_ecology",
+          "cybersecurity",
+          "network_routing",
+          "observational_astronomy",
+          "quantum_computing"
+        ]
+      },
+      {
+        "domain": "observational_astronomy",
+        "query_root": "√budh (to awaken / know)",
+        "own_seed_retrieved_vetoed": true,
+        "cross_domain_fp_unvetoed": 5,
+        "cross_domain_fp_vetoed": 2,
+        "vetoed_false_positive_domains": [
+          "additive_manufacturing",
+          "quantum_computing"
+        ]
+      }
+    ]
+  }
+}

@@ -34,15 +34,19 @@
 
 ## Verified Benchmark Results (6-Domain Evaluation)
 
+Every number below is the exact output of `make bench` (`benchmarks/run_benchmark.py --suite all`), recorded in [`benchmarks/results.json`](benchmarks/results.json). Size, token, payload and false-positive metrics are deterministic functions of the committed datasets; zoom latency is a host-dependent wall-clock median.
+
 | Metric | Standard Flat Vector RAG | HSAA Architecture | Impact |
 | :--- | :---: | :---: | :--- |
-| **Vector Index Footprint** | `16,522` chars | `1,112` chars | **`-93.27%` storage reduction** |
-| **Re-Index Embedding Tokens** | `3,305` tokens | `259` tokens | **`-92.16%` compute savings** |
-| **Context Window Payload** | `100%` raw chunks | `14.1%` targeted tree | **`-85.9%` LLM token cost** |
-| **Deterministic Zoom Latency** | `O(log N)` ANN | `0.543 µs` (`O(1)` KV) | **Exact sub-microsecond jump** |
-| **Cross-Domain Retrieval False Positives** (`√budh` vs. `√rakṣ`) | `100%` (unvetoed cosine match) | **`0%`** (`PaninianConstraintVeto` active) | **100% Elimination** (`benchmarks/run_benchmark.py`) |
+| **Vector Index Footprint** | `7,599` chars (24 Tier-1 sections) | `665` chars (6 Tier-0 seeds) | **`-91.25%` storage reduction** |
+| **Re-Index Embedding Tokens** | `1,118` tokens | `89` tokens | **`-92.04%` compute savings** |
+| **Context Window Payload** | `7,599` chars (whole document) | `2,593` chars (`34.12%`, seed + 1 zoomed section) | **`-65.88%` LLM context** |
+| **Deterministic Zoom Latency** | `O(log N)` ANN | `10.204 µs` median (`O(1)` SQLite PK) | Reference run; varies by host |
+| **Cross-Domain Retrieval False Positives** | `83.33%` (30 / 36, unvetoed cosine) | `64.71%` (11 / 17, `PaninianConstraintVeto`) | Veto blocks 19 of 30 cross-domain hits |
 
-> **Reproducibility Note:** Running `make bench` (`PYTHONPATH=. python benchmarks/run_benchmark.py`) executes the full multi-domain evaluation with `PaninianConstraintVeto` enabled, verifying that symbolic retrieval filtering preserves the **93.27%** storage reduction and **0.543 µs** lookup speed while cutting cross-domain false positives from **100%** to **0%**.
+**CI smoke benchmark** (3 records, `make bench-smoke`): `2,435` → `324` chars (**`-86.69%`** storage), median zoom `26.158 µs`, false positives `1` → `0` with the veto enabled.
+
+> **Reproducibility Note:** `make bench` runs both suites; `make bench-record` regenerates `benchmarks/results.json`. `tests/test_benchmark_parity.py` fails CI if any deterministic metric drifts from `results.json` or if the headline numbers in this README or `docs/hf_space_index.html` stop matching it. Remaining 6-domain veto false positives come from `√kṛ` (which the veto treats as root-neutral) and from two domains that share `√budh`; see `per_domain` in `results.json`.
 
 > **Documentation & Governance:** See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the two-tier pipeline, perception boundaries, and fail-closed security invariants, and **[CONTRIBUTING.md](CONTRIBUTING.md)** for local `pytest` coverage and contributor rules.
 
@@ -57,7 +61,7 @@
 pip install -r requirements.txt
 pytest -v
 python app.py
-PYTHONPATH=. python benchmarks/run_benchmark.py
+make bench   # 3-record smoke + deterministic 6-domain suite
 ```
 
 ---

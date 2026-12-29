@@ -12,9 +12,9 @@ Hierarchical Semantic Archival Architecture (HSAA) addresses two unsolved failur
    * Morphological stems are anchored to formal verbal roots (`dhātu`, prefixed with `√`) and explicit JSON drill-down hooks (`target_node_id`), preventing semantic drift over millennia and enabling zero-electricity physical etching onto 5D quartz glass or ceramic substrates.
 2. **Layer B — Disposable Vector Accelerator:**
    * Only ultra-compact Tier-0 *Sūtra* seeds are embedded into active vector memory for sub-second semantic search.
-   * When embedding models upgrade, organizations re-embed only Tier-0 seeds rather than entire document corpora, slashing token re-indexing overhead by **92.16%** and active vector RAM by **66.67%**.
+   * When embedding models upgrade, organizations re-embed only Tier-0 seeds rather than entire document corpora, slashing token re-indexing overhead by **92.04%** (6-domain suite, `benchmarks/results.json`) and active vector RAM by **66.67%**.
 3. **Layer C — Deterministic Pāṇinian Logic Guard:**
-   * Multi-hop retrieval traverses explicit symbolic root hooks (`vault.zoom(node_id, hook_index)`) in **0.543 µs per query** rather than probabilistic vector similarity, providing 100% deterministic auditability.
+   * Multi-hop retrieval traverses explicit symbolic root hooks (`vault.zoom(node_id, hook_index)`) in **10.204 µs per query** (median, 6-domain reference run; host-dependent) rather than probabilistic vector similarity, providing 100% deterministic auditability.
 
 ---
 
