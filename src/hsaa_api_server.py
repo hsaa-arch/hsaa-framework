@@ -289,6 +289,65 @@ def route_compute(payload: RouteComputePayload):
     return data
 
 
+from src.hsaa_latent_imagination import LatentImaginationEngine, LatentWorldSimulator
+
+latent_simulator = LatentWorldSimulator(dim=vec_index.dim)
+plugin_registry.swap("world_model", latent_simulator)
+imagination_engine = LatentImaginationEngine(
+    vault=vault,
+    vec_index=vec_index,
+    simulator=latent_simulator,
+    compute_router=compute_router,
+)
+
+
+class ImaginePayload(BaseModel):
+    mode: str = "latent"
+    rollout_type: str = "interpolation"
+    query: str = ""
+    seed_node_id: Optional[str] = None
+    target_node_id: Optional[str] = None
+    seed_vector: Optional[List[float]] = None
+    target_vector: Optional[List[float]] = None
+    perturbation: Optional[List[float]] = None
+    perturbation_scale: float = 0.25
+    steps: int = 5
+    alpha: float = 0.35
+    tolerance: float = 1e-2
+    world_id: str = "default_world"
+    dimension_type: str = "3D_spatial"
+    physical_state: Optional[Dict[str, Any]] = None
+    dt: float = 0.1
+    gravity: Optional[List[float]] = None
+    damping: float = 0.0
+    external_force: Optional[List[float]] = None
+    agents: Optional[List[Dict[str, Any]]] = None
+    obstacles: Optional[List[Dict[str, Any]]] = None
+    bounds: Optional[Dict[str, List[float]]] = None
+    energy_tolerance: float = 1e-3
+    conservation_tolerance: float = 1e-3
+    min_collision_margin: float = 0.2
+    min_separation_margin: float = 0.5
+    cooperation_weight: float = 1.0
+    adversarial_aggression: float = 1.0
+    omega_exponent: Optional[float] = None
+    num_branches: int = 1
+    branch_configs: Optional[List[Dict[str, Any]]] = None
+    check_step_neighbors: bool = False
+    strict_all: bool = False
+
+
+@app.post("/v6/imagine")
+def imagine_v6(payload: ImaginePayload):
+    try:
+        result = imagination_engine.imagine(**payload.model_dump())
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    if not result["accepted"]:
+        raise HTTPException(status_code=403, detail=result)
+    return result
+
+
 @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()

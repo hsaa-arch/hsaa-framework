@@ -41,3 +41,13 @@
 | **Multi-Hop Causal Reasoning** | `O(k · N^ω)` dense autoregressive chain | `O(k)` `SambandhaPathFinder` bounded BFS | **No** | `omega_invariant` |
 | **Governance Authorization** | `O(N^ω)` policy LLM guardrail | `O(1)` Wegman–Carter MAC (`2^127 - 1`, `hmac.compare_digest`) | **No** | `omega_invariant` |
 | **Neural Encoding / Reasoning / Rollout** | `O(N^ω)` fixed dense stack | Pluggable `HSAAPluginRegistry` backends (auto-scales to `O(N^2)`) | **Yes** | `subcubic_fast_O(N^omega)` → `optimal_quadratic_O(N^2)` |
+| **Latent Imagination Projection Gate** | `O(k · N^ω)` unconstrained rollout | `O(1)` `PaninianConstraintVeto` + `MultiAgentWorldEngine` fail-closed pruning | **No** (gate) / **Yes** (rollout) | `omega_invariant` gate over pluggable simulator |
+
+## 8. Bounded Latent Imagination & JEPA World Simulation
+* `src/hsaa_latent_imagination.py` (exposed via `POST /v6/imagine`) implements `LatentWorldSimulator` (conforming to `LatentWorldModelProtocol`, dual NumPy/pure-stdlib backends), `MultiAgentWorldEngine` (extending `MultiDimensionalWorldEngine` ethics/dimensional boundaries with collision-margin checks), and `LatentImaginationEngine` (wired into `MatrixComputeBypassRouter`).
+* **Three Rollout Modes:**
+  1. **Continuous Latent Rollouts (`mode="latent"`):** Bounded `K`-step `interpolation`, `counterfactual` perturbation, and contractive `attractor` convergence in $\mathbb{R}^d$, seeded from `HSAAVault` / `DisposableVectorIndex` (or explicit vectors).
+  2. **JEPA-Style Physical Dynamics (`mode="physical"`):** Velocity Verlet abstract latent state simulation tracking mechanical energy conservation / dissipation / work-energy balance, mass and momentum conservation residuals, workspace bounds, and obstacle collision margins.
+  3. **Multi-Agent Joint Trajectories (`mode="multi_agent"`):** Cooperative (goal-seeking + repulsive deconfliction), adversarial (pursuit/intercept), and neutral agent rollouts with pairwise separation margins and threat proximity tracking.
+* **Fail-Closed Projection:** Every imagined trajectory (single or multi-branch) is projected through `PaninianConstraintVeto` (`O(1)` `symbolic_bypass` via `MatrixComputeBypassRouter`) and `MultiAgentWorldEngine` (`SafetyEthicsGuard` + dimensional/collision safety). Cross-domain hallucinations, revoked nodes (`नञ्-निषेध`), physical invariant violations, and unsafe multi-agent collisions are pruned fail-closed (HTTP `403` when no trajectory survives or `strict_all=True` rejects any branch).
+
