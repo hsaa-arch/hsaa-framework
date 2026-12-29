@@ -348,6 +348,45 @@ def imagine_v6(payload: ImaginePayload):
     return result
 
 
+from src.hsaa_rsi_optimizer import BoundedRecursiveSelfImprover
+
+rsi_optimizer = BoundedRecursiveSelfImprover(
+    it_gov=it_gov,
+    vault=vault,
+    vec_index=vec_index,
+    imagination_engine=imagination_engine,
+)
+
+
+class RSIEvolvePayload(BaseModel):
+    iterations: int = 5
+    population_size: int = 4
+    seed: int = 42
+    mutation_rate: float = 0.25
+    initial_override: Optional[Dict[str, Any]] = None
+    candidate_override: Optional[Dict[str, Any]] = None
+    promote: bool = False
+    approved: bool = False
+    operator_id: Optional[str] = None
+    nonce: Optional[str] = None
+    tag: Optional[str] = None
+    action_text: Optional[str] = None
+    benchmark_probes: Optional[List[Dict[str, Any]]] = None
+
+
+@app.post("/v6/rsi-evolve")
+def rsi_evolve_v6(payload: RSIEvolvePayload):
+    try:
+        result = rsi_optimizer.evolve(**payload.model_dump())
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    if payload.promote and result["status"] in ("DENIED_BY_GOVERNANCE", "BLOCKED_CONSTITUTIONAL"):
+        raise HTTPException(status_code=403, detail=result)
+    return result
+
+
 @app.get("/telemetry")
 def system_telemetry():
     return coprocessor.get_system_telemetry()
