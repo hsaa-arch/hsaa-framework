@@ -1,8 +1,11 @@
 import re
 import json
 import sqlite3
+import threading
 from typing import Dict, List, Any, Optional, Tuple
 import numpy as np
+
+from src.hsaa_hashing import stable_token_hash
 
 
 class DhatuOntology:
@@ -89,7 +92,11 @@ class HSAAVault:
 
     def __init__(self, db_path: str = ":memory:"):
         self.db_path = db_path
-        self.conn = sqlite3.connect(db_path, check_same_thread=False)
+        # One connection is shared by every request thread (check_same_thread=False), so all
+        # access goes through ``self.lock``; busy_timeout covers other processes / connections
+        # writing to the same WAL file.
+        self.lock = threading.RLock()
+        self.conn = sqlite3.connect(db_path, check_same_thread=False, timeout=5.0)
         self.conn.execute("PRAGMA journal_mode=WAL;")
         self.conn.execute("PRAGMA busy_timeout=5000;")
         self.conn.execute("CREATE TABLE IF NOT EXISTS nodes (node_id TEXT PRIMARY KEY, tier INTEGER, dhatu_root TEXT, payload_json TEXT NOT NULL)")
@@ -97,16 +104,29 @@ class HSAAVault:
         self.nodes: Dict[str, Dict[str, Any]] = {}
 
     def _persist(self, node: Dict[str, Any]) -> None:
+        with self.lock:
+            self._persist_locked(node)
+
+    def _persist_locked(self, node: Dict[str, Any]) -> None:
+        # BEGIN IMMEDIATE takes the WAL write lock up front, so contention with other
+        # connections waits on busy_timeout instead of failing with SQLITE_BUSY when a
+        # deferred (read) transaction tries to upgrade to a write.
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            self.conn.execute(
+                "INSERT INTO nodes (node_id, tier, dhatu_root, payload_json) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(node_id) DO UPDATE SET tier=excluded.tier, dhatu_root=excluded.dhatu_root, payload_json=excluded.payload_json",
+                (node["node_id"], node.get("tier", 0), node.get("dhatu_root", ""), json.dumps(node)),
+            )
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
         self.nodes[node["node_id"]] = node
-        self.conn.execute(
-            "INSERT INTO nodes (node_id, tier, dhatu_root, payload_json) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(node_id) DO UPDATE SET tier=excluded.tier, dhatu_root=excluded.dhatu_root, payload_json=excluded.payload_json",
-            (node["node_id"], node.get("tier", 0), node.get("dhatu_root", ""), json.dumps(node)),
-        )
-        self.conn.commit()
 
     def get_node_from_sqlite(self, node_id: str) -> Optional[Dict[str, Any]]:
-        row = self.conn.execute("SELECT payload_json FROM nodes WHERE node_id = ?", (node_id,)).fetchone()
+        with self.lock:
+            row = self.conn.execute("SELECT payload_json FROM nodes WHERE node_id = ?", (node_id,)).fetchone()
         return json.loads(row[0]) if row else None
 
     def ingest_nodes(self, nodes: List[Dict[str, Any]], source_text: str = "") -> Dict[str, Any]:
@@ -150,11 +170,15 @@ class DisposableVectorIndex:
     def _embed(self, text: str) -> np.ndarray:
         vec = np.zeros(self.dim, dtype=np.float32)
         for tok in re.findall(r"[a-z0-9]+", (text or "").lower()):
-            vec[hash(tok) % self.dim] += 1.0
+            vec[stable_token_hash(tok) % self.dim] += 1.0
         norm = np.linalg.norm(vec)
         return vec / norm if norm > 0 else vec
 
     def add_node(self, node_id: str) -> None:
+        with self.vault.lock:
+            self._add_node_locked(node_id)
+
+    def _add_node_locked(self, node_id: str) -> None:
         node = self.vault.get_node_from_sqlite(node_id)
         if not node or node.get("tier") != 0:
             return
@@ -166,19 +190,23 @@ class DisposableVectorIndex:
             self.vectors = v if self.vectors is None else np.vstack([self.vectors, v])
 
     def rebuild(self) -> None:
-        self.ids, self.vectors = [], None
-        for nid, node in self.vault.nodes.items():
-            if node.get("tier") == 0:
-                self.add_node(nid)
+        with self.vault.lock:
+            self.ids, self.vectors = [], None
+            for nid, node in list(self.vault.nodes.items()):
+                if node.get("tier") == 0:
+                    self._add_node_locked(nid)
 
     def search(self, query: str, top_k: int = 3, enforce_symbolic_veto: bool = True) -> List[Tuple[str, float]]:
-        if self.vectors is None or not self.ids:
+        with self.vault.lock:
+            ids = list(self.ids)
+            vectors = self.vectors
+        if vectors is None or not ids:
             return []
         q = self._embed(query)
-        scores = self.vectors @ q
+        scores = vectors @ q
         verified: List[Tuple[str, float]] = []
         for i in np.argsort(-scores):
-            nid = self.ids[i]
+            nid = ids[i]
             node = self.vault.get_node_from_sqlite(nid)
             if not node:
                 continue

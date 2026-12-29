@@ -83,6 +83,11 @@ class FrontierCoProcessorBridge:
         return {"committed": True, "ast_valid": True, "omni_root": root_info, "governance_receipt": auth}
 
     def get_system_telemetry(self) -> Dict[str, Any]:
-        row = self.vault.conn.execute("SELECT COUNT(*) FROM nodes").fetchone()
+        lock = getattr(self.vault, "lock", None)
+        if lock is not None:
+            with lock:
+                row = self.vault.conn.execute("SELECT COUNT(*) FROM nodes").fetchone()
+        else:
+            row = self.vault.conn.execute("SELECT COUNT(*) FROM nodes").fetchone()
         return {"total_omni_roots": int(row[0]) if row else 0, "concept_channels": len(self.mesh.concept_index), "dhatu_clusters": len(self.mesh.dhatu_index), "governance_halted": self.gov.halted, "audit_events_logged": len(self.gov.audit_log)}
         

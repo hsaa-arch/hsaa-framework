@@ -193,3 +193,239 @@ def test_api_v6_ingest_batch_endpoint(tmp_path, monkeypatch):
         json={"nodes": [], "quantization": "invalid"},
     )
     assert r_bad.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Hardening: binary quantization, deterministic hashing, concurrency
+# ---------------------------------------------------------------------------
+import os
+import sqlite3
+import subprocess
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+from src.hsaa_hashing import canonical_record_hash, stable_token_hash
+
+ROOT_RAKS = "√rakṣ (to protect / preserve)"
+ROOT_BUDH = "√budh (to awaken / know)"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+# --- 1. Binary vector quantization -----------------------------------------
+
+def test_binary_quantizer_strict_sign_threshold():
+    vec = np.array([0.5, -0.2, 0.0, 1e-9, -0.0, 3.0, -7.0, 0.0], dtype=np.float32)
+    bits = BinaryHammingQuantizer.unpack(BinaryHammingQuantizer.quantize(vec), vec.size)
+    assert bits.tolist() == [1, 0, 0, 1, 0, 1, 0, 0]
+
+
+def test_binary_quantizer_nonnegative_embeddings_are_not_all_ones():
+    idx = DisposableVectorIndex(HSAAVault())
+    a = BinaryHammingQuantizer.quantize(idx._embed("gam route packets"))
+    b = BinaryHammingQuantizer.quantize(idx._embed("rakṣ encrypt shield data"))
+    all_ones = np.full_like(a, 0xFF)
+    assert not np.array_equal(a, all_ones) and not np.array_equal(b, all_ones)
+    assert not np.array_equal(a, b)
+
+
+@pytest.mark.parametrize("dim", [1, 7, 8, 13, 32, 33, 100])
+def test_binary_quantizer_preserves_dimensionality_and_zero_padding(dim):
+    rng = np.random.default_rng(dim)
+    vec = rng.standard_normal(dim).astype(np.float32)
+    packed = BinaryHammingQuantizer.quantize(vec)
+    assert packed.size == (dim + 7) // 8
+    unpacked = BinaryHammingQuantizer.unpack(packed, dim)
+    assert unpacked.size == dim
+    assert unpacked.tolist() == (vec > 0).astype(np.uint8).tolist()
+    # Pad bits beyond dim are always zero.
+    assert np.unpackbits(packed)[dim:].sum() == 0
+    with pytest.raises(ValueError):
+        BinaryHammingQuantizer.unpack(packed, dim + 8)
+
+
+def test_binary_hamming_distance_matches_sign_disagreements():
+    rng = np.random.default_rng(42)
+    dim = 13  # not a multiple of 8: padding must not inflate similarity
+    vecs = [rng.standard_normal(dim).astype(np.float32) for _ in range(20)]
+    packed = [BinaryHammingQuantizer.quantize(v) for v in vecs]
+    for i in range(len(vecs)):
+        for j in range(len(vecs)):
+            expected = int(np.sum((vecs[i] > 0) != (vecs[j] > 0)))
+            d = BinaryHammingQuantizer.hamming_distance(packed[i], packed[j], dim)
+            assert d == expected
+            assert d == BinaryHammingQuantizer.hamming_distance(packed[j], packed[i], dim)
+            assert BinaryHammingQuantizer.hamming_similarity(packed[i], packed[j], dim) == round(1 - expected / dim, 4)
+            for k in range(0, len(vecs), 5):
+                assert d <= (BinaryHammingQuantizer.hamming_distance(packed[i], packed[k], dim)
+                             + BinaryHammingQuantizer.hamming_distance(packed[k], packed[j], dim))
+    # Fully opposite signs -> similarity exactly 0 over real bits.
+    v = np.array([1.0] * dim, dtype=np.float32)
+    assert BinaryHammingQuantizer.hamming_similarity(
+        BinaryHammingQuantizer.quantize(v), BinaryHammingQuantizer.quantize(-v), dim) == 0.0
+    with pytest.raises(ValueError):
+        BinaryHammingQuantizer.hamming_distance(packed[0], np.zeros(5, dtype=np.uint8), dim)
+
+
+def test_ingested_binary_vector_round_trips_sign_bits_and_dim():
+    vault = HSAAVault()
+    idx = DisposableVectorIndex(vault)
+    ingestor = BatchSutraIngestor(vault=vault, vec_index=idx, quantization="binary")
+    node = _make_node("bin_0", ROOT_RAKS, "Radiation shield protects habitat")
+    ingestor.ingest_batch([node], query_context="protect habitat with shield")
+    qv = ingestor.get_quantized_vector("bin_0")
+    orig = idx._embed(f"{node['dhatu_root']} {node['literal_meaning']}")
+    assert qv["binary"]["dim"] == idx.dim == orig.size
+    assert qv["binary"]["sign_bits"].tolist() == (orig > 0).astype(np.uint8).tolist()
+    assert 0 < int(qv["binary"]["sign_bits"].sum()) < idx.dim
+
+
+# --- 2. Deterministic content hashing --------------------------------------
+
+def test_stable_token_hash_is_fixed_blake2b():
+    import hashlib
+    assert stable_token_hash("gam") == int.from_bytes(hashlib.blake2b(b"gam", digest_size=8).digest(), "big")
+    assert stable_token_hash("gam") == stable_token_hash("gam")
+    assert stable_token_hash("gam") != stable_token_hash("gaM")
+
+
+def test_canonical_record_hash_is_order_independent_and_ignores_derived_fields():
+    node = _make_node("h0", ROOT_RAKS, "Regolith shield protects habitat")
+    reordered = dict(reversed(list(node.items())))
+    h = canonical_record_hash(node)
+    assert len(h) == 64 and int(h, 16) >= 0
+    assert canonical_record_hash(reordered) == h
+    tagged = dict(node, paninian_veto={"tag": "VERIFIED"}, quantized_vector={"mode": "both"}, content_hash=h)
+    assert canonical_record_hash(tagged) == h
+    assert canonical_record_hash(dict(node, literal_meaning="Different meaning")) != h
+
+
+def test_ingest_stores_canonical_content_hash():
+    vault = HSAAVault()
+    ingestor = BatchSutraIngestor(vault=vault)
+    node = _make_node("h1", ROOT_RAKS, "Regolith shield protects habitat")
+    res = ingestor.ingest_batch([node])
+    # Hash covers the normalized record (karaka_role resolved from the Sūtra tag).
+    expected = canonical_record_hash(dict(node, karaka_role="karaṇa"))
+    assert res["content_hashes"] == {"h1": expected}
+    stored = vault.get_node_from_sqlite("h1")
+    assert stored["content_hash"] == expected
+    assert ingestor.get_quantized_vector("h1")["content_hash"] == expected
+    # Re-ingesting the stored (already tagged) record reproduces the same hash.
+    res2 = ingestor.ingest_batch([stored])
+    assert res2["content_hashes"]["h1"] == expected
+    # Identical record in an independent vault -> identical hash.
+    other = BatchSutraIngestor(vault=HSAAVault()).ingest_batch([dict(node)])
+    assert other["content_hashes"]["h1"] == expected
+
+
+def test_hashes_and_embeddings_identical_across_processes():
+    code = (
+        "import json, numpy as np\n"
+        "from src.hsaa_prototype import HSAAVault, DisposableVectorIndex\n"
+        "from src.hsaa_batch_quantizer import BinaryHammingQuantizer\n"
+        "from src.hsaa_hashing import canonical_record_hash\n"
+        "idx = DisposableVectorIndex(HSAAVault())\n"
+        "v = idx._embed('√rakṣ radiation shield protects habitat')\n"
+        "rec = {'node_id': 'x', 'tier': 0, 'dhatu_root': '√rakṣ (to protect / preserve)', 'literal_meaning': 'shield', 'hooks': []}\n"
+        "print(json.dumps({'vec': v.tolist(), 'bits': BinaryHammingQuantizer.quantize(v).tobytes().hex(), 'hash': canonical_record_hash(rec)}))\n"
+    )
+    outs = []
+    for seed in ("0", "1", "12345"):
+        env = dict(os.environ, PYTHONHASHSEED=seed, PYTHONPATH=REPO_ROOT)
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=REPO_ROOT, check=True)
+        outs.append(proc.stdout.strip())
+    assert len(set(outs)) == 1, outs
+
+
+# --- 3. Thread-safe concurrent batch requests ------------------------------
+
+def _batch(prefix: str, n: int):
+    return [_make_node(f"{prefix}_{k}", ROOT_RAKS if k % 2 == 0 else ROOT_BUDH, f"Shield record {prefix} {k}") for k in range(n)]
+
+
+def test_concurrent_ingest_batch_stress(tmp_path):
+    vault = HSAAVault(db_path=str(tmp_path / "stress.db"))
+    idx = DisposableVectorIndex(vault)
+    store = ShardedKVStore(num_shards=4)
+    ingestor = BatchSutraIngestor(vault=vault, vec_index=idx, store=store, quantization="both")
+    threads, batches, per_batch = 16, 12, 5
+    errors = []
+    barrier = threading.Barrier(threads)
+
+    def worker(t: int):
+        barrier.wait()
+        for b in range(batches):
+            try:
+                res = ingestor.ingest_batch(_batch(f"t{t}b{b}", per_batch), query_context="protect habitat with shield")
+                assert res["committed"] and len(res["accepted"]) == per_batch
+            except Exception as err:  # pragma: no cover - surfaced below
+                errors.append(repr(err))
+
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        list(pool.map(worker, range(threads)))
+
+    assert errors == []
+    total = threads * batches * per_batch
+    assert vault.conn.execute("SELECT COUNT(*) FROM nodes").fetchone()[0] == total
+    assert vault.conn.execute("SELECT COUNT(*) FROM vector_cache").fetchone()[0] == total
+    assert vault.conn.in_transaction is False
+    # Only √rakṣ nodes pass the shield query veto; each indexed exactly once, vectors aligned.
+    assert len(idx.ids) == len(set(idx.ids)) == threads * batches * ((per_batch + 1) // 2)
+    assert idx.vectors.shape == (len(idx.ids), idx.dim)
+    assert len(vault.nodes) == total
+
+
+def test_concurrent_ingest_with_second_connection_never_reports_locked(tmp_path):
+    db = str(tmp_path / "contended.db")
+    vault = HSAAVault(db_path=db)
+    ingestor = BatchSutraIngestor(vault=vault)
+    other = HSAAVault(db_path=db)  # independent connection to the same WAL file
+    errors = []
+    foreign_writes = 300
+    start = threading.Barrier(9)
+
+    def ingest_worker(t: int):
+        start.wait()
+        for b in range(10):
+            try:
+                ingestor.ingest_batch(_batch(f"c{t}b{b}", 4))
+            except sqlite3.OperationalError as err:
+                errors.append(repr(err))
+
+    def foreign_writer():
+        start.wait()
+        for i in range(foreign_writes):
+            try:
+                other.ingest_nodes([_make_node(f"other_{i}", ROOT_RAKS, "Foreign shield writer")])
+            except sqlite3.OperationalError as err:
+                errors.append(repr(err))
+
+    fw = threading.Thread(target=foreign_writer)
+    fw.start()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(ingest_worker, range(8)))
+    fw.join()
+    assert errors == []
+    count = vault.conn.execute("SELECT COUNT(*) FROM nodes WHERE node_id LIKE 'c%'").fetchone()[0]
+    assert count == 8 * 10 * 4
+    assert vault.conn.execute("SELECT COUNT(*) FROM nodes WHERE node_id LIKE 'other_%'").fetchone()[0] == foreign_writes
+
+
+def test_concurrent_api_ingest_batch_requests(tmp_path, monkeypatch):
+    vault = HSAAVault(db_path=str(tmp_path / "api_concurrent.db"))
+    idx = DisposableVectorIndex(vault)
+    ingestor = BatchSutraIngestor(vault=vault, vec_index=idx, store=ShardedKVStore(num_shards=4))
+    monkeypatch.setattr(hsaa_api_server, "batch_ingestor", ingestor)
+    client = TestClient(hsaa_api_server.app)
+
+    def post(i: int):
+        return client.post("/v6/ingest-batch", json={"nodes": _batch(f"api{i}", 3), "quantization": "both"})
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        responses = list(pool.map(post, range(48)))
+
+    assert [r.status_code for r in responses] == [200] * 48
+    assert all(r.json()["committed"] for r in responses)
+    assert vault.conn.execute("SELECT COUNT(*) FROM nodes").fetchone()[0] == 48 * 3
+    assert vault.conn.execute("SELECT COUNT(*) FROM vector_cache").fetchone()[0] == 48 * 3

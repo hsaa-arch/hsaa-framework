@@ -56,17 +56,51 @@ class Int8EmbeddingQuantizer:
 
 
 class BinaryHammingQuantizer:
-    """1-bit sign-threshold binary quantizer achieving 32x RAM compression with fast Hamming similarity."""
+    """1-bit sign-threshold binary quantizer achieving 32x RAM compression with fast Hamming similarity.
+
+    Bit ``i`` is ``1`` iff ``vec[i] > 0`` (strict sign threshold: zero and negative components map
+    to ``0``). Bits are packed big-endian with ``np.packbits``; when ``dim`` is not a multiple of 8
+    the trailing pad bits are always ``0``, and ``dim`` must be passed to ``unpack`` /
+    ``hamming_distance`` / ``hamming_similarity`` so padding never counts toward the result.
+    """
+
+    @staticmethod
+    def sign_bits(vec: np.ndarray) -> np.ndarray:
+        arr = np.asarray(vec, dtype=np.float32).ravel()
+        return (arr > 0).astype(np.uint8)
 
     @staticmethod
     def quantize(vec: np.ndarray) -> np.ndarray:
-        arr = np.asarray(vec, dtype=np.float32)
-        return np.packbits((arr >= 0).astype(np.uint8))
+        return np.packbits(BinaryHammingQuantizer.sign_bits(vec))
 
     @staticmethod
-    def hamming_similarity(bits_a: np.ndarray, bits_b: np.ndarray) -> float:
-        xor = np.bitwise_xor(bits_a, bits_b)
-        dist = int(sum(bin(int(b)).count("1") for b in xor))
-        total_bits = max(bits_a.size * 8, 1)
-        return round(1.0 - (dist / total_bits), 4)
-        
+    def unpack(bits: np.ndarray, dim: int) -> np.ndarray:
+        packed = np.asarray(bits, dtype=np.uint8).ravel()
+        if dim < 0 or (dim + 7) // 8 != packed.size:
+            raise ValueError(f"dim={dim} incompatible with {packed.size} packed bytes.")
+        return np.unpackbits(packed, count=dim)
+
+    @staticmethod
+    def _check_pair(bits_a: np.ndarray, bits_b: np.ndarray, dim: Optional[int]) -> int:
+        a = np.asarray(bits_a, dtype=np.uint8).ravel()
+        b = np.asarray(bits_b, dtype=np.uint8).ravel()
+        if a.shape != b.shape:
+            raise ValueError(f"Packed bit vectors differ in length ({a.size} vs {b.size} bytes).")
+        if dim is None:
+            return a.size * 8
+        dim = int(dim)
+        if dim < 0 or (dim + 7) // 8 != a.size:
+            raise ValueError(f"dim={dim} incompatible with {a.size} packed bytes.")
+        return dim
+
+    @staticmethod
+    def hamming_distance(bits_a: np.ndarray, bits_b: np.ndarray, dim: Optional[int] = None) -> int:
+        total = BinaryHammingQuantizer._check_pair(bits_a, bits_b, dim)
+        xor = np.bitwise_xor(np.asarray(bits_a, dtype=np.uint8).ravel(), np.asarray(bits_b, dtype=np.uint8).ravel())
+        return int(np.unpackbits(xor, count=total).sum())
+
+    @staticmethod
+    def hamming_similarity(bits_a: np.ndarray, bits_b: np.ndarray, dim: Optional[int] = None) -> float:
+        total = BinaryHammingQuantizer._check_pair(bits_a, bits_b, dim)
+        dist = BinaryHammingQuantizer.hamming_distance(bits_a, bits_b, dim)
+        return round(1.0 - (dist / max(total, 1)), 4)
