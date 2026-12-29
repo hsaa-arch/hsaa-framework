@@ -13,6 +13,8 @@ All notable changes to **`hsaa-framework`** are documented in this file.
 * **Transactional Batch Ingestor (`src/hsaa_batch_ingest.py`):** Added `BatchSutraIngestor` for single-transaction SQLite WAL bulk ingestion (`nodes` + `vector_cache`) with automatic `PaninianConstraintVeto` tagging (`VERIFIED`/`VETOED`), `Int8` (`4×`) and `Binary` (`32×`) vector quantization, and optional `atomic=True` rollback.
 * **API Endpoint (`POST /v6/ingest-batch`):** Exposed `POST /v6/ingest-batch` in `src/hsaa_api_server.py` returning HTTP `200` on commit, HTTP `422` on atomic rollback, and HTTP `400` for unsupported quantization modes.
 * **Tests:** Added unit, performance, and API coverage in `tests/test_batch_ingest.py`.
+* **Model-Agnostic Protocols & Plugin Registry (`src/hsaa_protocols.py`):** Added pure-stdlib `@runtime_checkable` `typing.Protocol` interfaces (`NeuralEncoderProtocol`, `FrontierReasonerProtocol`, `LatentWorldModelProtocol`, `SymbolicVerifierProtocol`, `GovernanceKernelProtocol`), frozen dataclass response types, an immutable-core `HSAAPluginRegistry` for runtime swapping of neural/world-model backends (`encoder`, `reasoner`, `world_model`) while locking `verifier` and `governance`, and zero-dependency stdlib reference adapters (`create_default_registry()`).
+* **Tests:** Added unit, stdlib-purity, and contract-validation coverage in `tests/test_protocols.py`.
 
 ## [`v6.0.0`] — Current Release
 ### Added

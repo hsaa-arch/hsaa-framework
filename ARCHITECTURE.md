@@ -23,3 +23,8 @@
 ## 5. Transactional Batch Ingestion
 * `BatchSutraIngestor` (`src/hsaa_batch_ingest.py`, exposed via `POST /v6/ingest-batch`) writes validated canonical nodes and quantized vectors (`Int8EmbeddingQuantizer` `4×` and/or `BinaryHammingQuantizer` `32×`) inside a single SQLite WAL `BEGIN IMMEDIATE` transaction, with optional `atomic=True` rollback on any validation failure.
 * Each ingested node is automatically tagged via `PaninianConstraintVeto` (`VERIFIED` / `VETOED`); vetoed nodes remain auditable in SQLite but are excluded from the active Tier-0 vector index.
+
+## 6. Model-Agnostic Protocols & Immutable Plugin Registry
+* `src/hsaa_protocols.py` defines pure-stdlib `@runtime_checkable` `typing.Protocol` contracts (`NeuralEncoderProtocol`, `FrontierReasonerProtocol`, `LatentWorldModelProtocol`, `SymbolicVerifierProtocol`, and `GovernanceKernelProtocol`) with frozen dataclass value types and zero third-party dependencies.
+* `HSAAPluginRegistry` allows runtime validation and atomic swapping of pluggable backends (`encoder`, `reasoner`, `world_model`) with an immutable `swap_log`, while locking core invariants (`verifier`, `governance`) against registration, swapping, unregistration, or attribute mutation.
+* Lightweight stdlib reference adapters (`StdlibHashEncoderAdapter`, `StdlibTemplateReasonerAdapter`, `StdlibCausalWorldModelAdapter`, `PaninianSymbolicVerifierAdapter`, `DefaultGovernanceKernelAdapter`) ensure out-of-the-box execution without optional ML SDKs.
