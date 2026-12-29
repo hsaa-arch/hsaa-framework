@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HSAA v6.1.0 — Neuro-Symbolic AI Explorer</title>
+<meta name="description" content="Interactive browser simulator for hsaa-framework v6.1.0 covering PaninianConstraintVeto, Wegman-Carter IT governance over 2^127-1, SambandhaPathFinder, MatrixComputeBypassRouter, JEPA LatentImaginationEngine, and BoundedRecursiveSelfImprover." />
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #161a21;
+    --surface-2: #1c212b;
+    --code-bg: #0b0e12;
+    --border: #262c36;
+    --border-strong: #374151;
+    --text: #edf0f4;
+    --muted: #949ead;
+    --accent: #2dd4bf;
+    --accent-dim: rgba(45, 212, 191, 0.14);
+    --blue: #60a5fa;
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.14);
+    --red: #f87171;
+    --red-dim: rgba(248, 113, 113, 0.14);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 20px 64px;
+  }
+
+  header.site-header {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .brand h1 span.ver {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+
+  .brand p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .header-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.85rem;
+  }
+
+  .meta-tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 22px 0 18px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .stat-value {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .stat-value.ok { color: var(--accent); }
+
+  nav.module-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .tab-btn {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 10px;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+
+  .tab-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .tab-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text);
+  }
+
+  .tab-num {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .tab-btn.active .tab-num { color: var(--accent); }
+
+  .tab-title {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .module-panel { display: none; }
+  .module-panel.active { display: block; }
+
+  .panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-header h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .endpoint-ref {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--blue);
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+
+  .panel-desc {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 0.92rem;
+    max-width: 78ch;
+  }
+
+  .workbench {
+    display: grid;
+    grid-template-columns: minmax(290px, 380px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .surface {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  label span.val {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--accent);
+    font-size: 0.78rem;
+  }
+
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 9px 11px;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--text);
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+    border-color: var(--blue);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .check-row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--text);
+    cursor: pointer;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .check-row input { width: auto; accent-color: var(--accent); }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  button.btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  button.btn:hover { background: #262d3b; border-color: #4b5563; }
+
+  button.btn.primary {
+    background: var(--accent);
+    color: #06211e;
+    border-color: var(--accent);
+  }
+  button.btn.primary:hover { background: #5eead4; }
+
+  button.btn.danger {
+    background: var(--red-dim);
+    color: var(--red);
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+  button.btn.danger:hover { background: rgba(248, 113, 113, 0.24); }
+
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .status-pill {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .status-pill.ok {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: rgba(45, 212, 191, 0.35);
+  }
+
+  .status-pill.deny {
+    background: var(--red-dim);
+    color: var(--red);
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+
+  .status-pill.warn {
+    background: var(--amber-dim);
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .viz-box {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+  }
+
+  .viz-box svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  pre.json-out {
+    margin: 0;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #c8f5e9;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 380px;
+  }
+
+  .invariant-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    margin-bottom: 12px;
+  }
+
+  .invariant-table th, .invariant-table td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+  }
+
+  .invariant-table th {
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .curl-note {
+    margin-top: 12px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+  }
+
+  footer.site-footer {
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  @media (max-width: 960px) {
+    nav.module-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .workbench { grid-template-columns: 1fr; }
+    .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 560px) {
+    nav.module-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .summary-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <h1>HSAA Explorer <span class="ver">v6.1.0</span></h1>
+      <p>Hierarchical Semantic Asymmetric Architecture &mdash; interactive client-side simulator for all 6 v6.1.0 subsystems</p>
+    </div>
+    <div class="header-links">
+      <span class="meta-tag">Apache-2.0</span>
+      <a href="https://github.com/hsaa-arch/hsaa-framework" target="_blank" rel="noopener">GitHub Repo</a>
+      <a href="https://github.com/hsaa-arch/hsaa-framework/releases/tag/v6.1.0" target="_blank" rel="noopener">v6.1.0 Release</a>
+      <a href="https://huggingface.co/spaces/hsaa-arch/hsaa-explorer" target="_blank" rel="noopener">HF Space</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="summary-strip" aria-label="Verified architecture metrics">
+    <div class="stat-box">
+      <div class="stat-label">Storage Reduction</div>
+      <div class="stat-value ok">-93.27% (6-domain)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Deterministic Zoom</div>
+      <div class="stat-value">0.543 &micro;s O(1)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Cross-Domain False Positives</div>
+      <div class="stat-value ok">100% &rarr; 0%</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Governance Core</div>
+      <div class="stat-value">WC MAC &middot; 2<sup>127</sup>-1</div>
+    </div>
+  </section>
+
+  <nav class="module-tabs" aria-label="HSAA v6.1.0 modules">
+    <button type="button" class="tab-btn active" id="tab-veto" data-tab="veto">
+      <span class="tab-num">01 &middot; Symbolic Core</span>
+      <span class="tab-title">Paninian Veto &amp; WAL Zoom</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-itgov" data-tab="itgov">
+      <span class="tab-num">02 &middot; Post-P=NP Auth</span>
+      <span class="tab-title">Wegman&ndash;Carter IT Guard</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-sambandha" data-tab="sambandha">
+      <span class="tab-num">03 &middot; Causal Graph</span>
+      <span class="tab-title">Sambandha PathFinder</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-compute" data-tab="compute">
+      <span class="tab-num">04 &middot; &omega;-Invariant</span>
+      <span class="tab-title">Compute Bypass Router</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-imagine" data-tab="imagine">
+      <span class="tab-num">05 &middot; JEPA Rollout</span>
+      <span class="tab-title">Latent Imagination</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-rsi" data-tab="rsi">
+      <span class="tab-num">06 &middot; Bounded RSI</span>
+      <span class="tab-title">Self-Improver &amp; Constitution</span>
+    </button>
+  </nav>
+
+  <!-- MODULE 1: PaninianConstraintVeto + O(1) SQLite WAL Zoom -->
+  <section id="panel-veto" class="module-panel active" aria-labelledby="heading-veto">
+    <div class="panel-header">
+      <h2 id="heading-veto">PaninianConstraintVeto + O(1) SQLite WAL Zoom</h2>
+      <span class="endpoint-ref">GET /query &middot; GET /nodes/{id}/zoom/{hook}</span>
+    </div>
+    <p class="panel-desc">
+      Tier-0 disposable vector search finds compact sub-16-word Sūtra seeds. Before any match leaves the index, <code>PaninianConstraintVeto</code> checks canonical <code>&radic;dhātu</code> and <code>[kāraka]</code> role alignment and negation markers (<code>नञ्-निषेध</code>), then <code>HSAAVault.zoom()</code> jumps straight to Tier-1 Vṛtti / Tier-2 Bhāṣya rows via indexed SQLite WAL primary keys.
+    </p>
+    <div class="workbench">
+      <div class="surface">
+        <div class="field">
+          <label for="veto-query">Query Instruction</label>
+          <input type="text" id="veto-query" value="protect orbital habitat with thermal shield" />
+        </div>
+        <div class="field">
+          <label for="veto-candidate">Candidate Node in Tier-0 Cache</label>
+          <select id="veto-candidate">
+            <option value="all">Evaluate All 3 Candidates (compare unvetoed vs vetoed)</option>
+            <option value="mars_t0">mars_t0 &mdash; &radic;rakṣ [karaṇa] Active Shield Seed</option>
+            <option value="q_paper">q_paper &mdash; &radic;budh [karman] Quantum Shield Theory</option>
+            <option value="rev_0">rev_0 &mdash; &radic;rakṣ [नञ्-निषेध] Revoked Policy</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="veto-depth">O(1) SQLite WAL Zoom Depth <span class="val" id="veto-depth-val">1 (Vṛtti)</span></label>
+          <input type="range" id="veto-depth" min="0" max="2" value="1" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="veto-run">Run Veto &amp; WAL Zoom</button>
+          <button type="button" class="btn" id="veto-preset-know">Try &radic;budh Query</button>
+        </div>
+        <div class="curl-note">curl "http://localhost:8000/nodes/mars_t0/zoom/0"</div>
+      </div>
+
+      <div class="surface">
+        <div class="status-bar">
+          <span class="status-pill ok" id="veto-status">READY</span>
+          <span class="meta-tag" id="veto-latency">O(1) PK zoom &middot; 0.543 &micro;s benchmark</span>
+        </div>
+        <div class="viz-box" id="veto-viz"></div>
+        <pre class="json-out" id="veto-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 2: InformationTheoreticGovernanceGuard -->
+  <section id="panel-itgov" class="module-panel" aria-labelledby="heading-itgov">
+    <div class="panel-header">
+      <h2 id="heading-itgov">Post-P=NP Wegman&ndash;Carter InformationTheoreticGovernanceGuard</h2>
+      <span class="endpoint-ref">POST /v6/execute-it</span>
+    </div>
+    <p class="panel-desc">
+      Executes a live client-side Wegman&ndash;Carter polynomial universal hash over the Mersenne prime field <code>p = 2<sup>127</sup> &minus; 1</code> using native JavaScript <code>BigInt</code>, masked with a uniform per-nonce one-time pad. Fails closed by default (<code>approved=false</code>), destroys the pad after single-use consumption, tracks <code>consumed_nonces</code> against replays, and screens obfuscated autonomous-bypass patterns.
+    </p>
+    <div class="workbench">
+      <div class="surface">
+        <div class="field">
+          <label for="it-operator">Operator ID</label>
+          <input type="text" id="it-operator" value="human_operator_1" />
+        </div>
+        <div class="field">
+          <label for="it-action">Action Text</label>
+          <input type="text" id="it-action" value="Commit verified thermal shield telemetry" />
+        </div>
+        <div class="field">
+          <label for="it-approved">Human Approval (Fail-Closed Default = false)</label>
+          <select id="it-approved">
+            <option value="false">false (Default Fail-Closed Block)</option>
+            <option value="true">true (Explicit Operator Sign-Off)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="it-nonce">Single-Use Nonce <span class="val" id="it-consumed-count">0 consumed</span></label>
+          <input type="text" id="it-nonce" readonly />
+        </div>
+        <div class="field">
+          <label for="it-tag">Wegman&ndash;Carter Tag (mod 2<sup>127</sup>&minus;1, 32 hex chars)</label>
+          <input type="text" id="it-tag" />
+        </div>
+        <label class="check-row"><input type="checkbox" id="it-tamper" /> Tamper 1 hex character in tag</label>
+        <label class="check-row"><input type="checkbox" id="it-halted" /> Emergency Kill-Switch active (<code>halted=true</code>)</label>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="it-execute">Execute POST /v6/execute-it</button>
+          <button type="button" class="btn" id="it-new-nonce">Issue Fresh Nonce &amp; Sign</button>
+          <button type="button" class="btn danger" id="it-bypass-preset">Test Obfuscated Bypass</button>
+        </div>
+        <div class="curl-note">POST /v6/execute-it { operator_id, action_text, approved, nonce, tag }</div>
+      </div>
+
+      <div class="surface">
+        <div class="status-bar">
+          <span class="status-pill deny" id="it-status">HTTP 403 &middot; FAIL-CLOSED DEFAULT</span>
+          <span class="meta-tag">p = 170141183460469231731687303715884105727</span>
+        </div>
+        <pre class="json-out" id="it-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 3: SambandhaPathFinder -->
+  <section id="panel-sambandha" class="module-panel" aria-labelledby="heading-sambandha">
+    <div class="panel-header">
+      <h2 id="heading-sambandha">SambandhaPathFinder Multi-Hop Causal Reasoner</h2>
+      <span class="endpoint-ref">POST /v6/reason-multihop</span>
+    </div>
+    <p class="panel-desc">
+      Bounded <code>k</code>-hop BFS traversal over <code>SambandhaBridgeGraph</code> gated fail-closed at every edge by <code>PaninianConstraintVeto</code>. Enforces exact canonical <code>&radic;dhātu</code> and <code>kāraka</code> role continuity, active-path cycle detection, and immediate rejection of cross-domain, revoked, or dangling bridge hops.
+    </p>
+    <div class="workbench">
+      <div class="surface">
+        <div class="field">
+          <label for="sb-start">Start Node</label>
+          <select id="sb-start">
+            <option value="r0">r0 &mdash; &radic;rakṣ [karaṇa] Regolith Shield</option>
+            <option value="r1">r1 &mdash; &radic;rakṣ [karaṇa] Secondary Layer</option>
+            <option value="b0">b0 &mdash; &radic;budh [karman] Quantum Theory</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sb-target">Target Node</label>
+          <select id="sb-target">
+            <option value="r3">r3 &mdash; &radic;rakṣ [karaṇa] Core Anchor (3 hops)</option>
+            <option value="r2">r2 &mdash; &radic;rakṣ [karaṇa] Airlock Bulkhead (2 hops)</option>
+            <option value="b0">b0 &mdash; &radic;budh [karman] Cross-Domain (vetoed)</option>
+            <option value="r_bad_role">r_bad_role &mdash; &radic;rakṣ [kartṛ] Role Mismatch</option>
+            <option value="r_revoked">r_revoked &mdash; &radic;rakṣ [REVOKED]</option>
+            <option value="">Open-ended (all valid maximal paths)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sb-query">Query Intent</label>
+          <input type="text" id="sb-query" value="protect habitat with shield" />
+        </div>
+        <div class="field">
+          <label for="sb-hops">Max Hops (k) <span class="val" id="sb-hops-val">3</span></label>
+          <input type="range" id="sb-hops" min="0" max="5" value="3" />
+        </div>
+        <label class="check-row"><input type="checkbox" id="sb-cycle" checked /> Include cycle edge (<code>r1 &rarr; r0</code>)</label>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="sb-run">Run Bounded BFS Traversal</button>
+        </div>
+        <div class="curl-note">POST /v6/reason-multihop { start_node_id, target_node_id, query, max_hops }</div>
+      </div>
+
+      <div class="surface">
+        <div class="status-bar">
+          <span class="status-pill ok" id="sb-status">HTTP 200</span>
+          <span class="meta-tag" id="sb-meta">O(k) bounded BFS</span>
+        </div>
+        <div class="viz-box">
+          <svg id="sb-svg" viewBox="0 0 680 230" aria-label="Sambandha causal graph traversal visualization"></svg>
+        </div>
+        <pre class="json-out" id="sb-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 4: MatrixComputeBypassRouter -->
+  <section id="panel-compute" class="module-panel" aria-labelledby="heading-compute">
+    <div class="panel-header">
+      <h2 id="heading-compute">MatrixComputeBypassRouter (&omega;=2 vs O(1) Symbolic Bypass)</h2>
+      <span class="endpoint-ref">POST /v6/route-compute</span>
+    </div>
+    <p class="panel-desc">
+      Separates &omega;-dependent continuous neural workloads (routed through pluggable <code>HSAAPluginRegistry</code> backends, auto-scaling cleanly down to optimal <code>O(N<sup>2</sup>)</code>) from deterministic symbolic/governance workloads that bypass dense matrix multiplication entirely in <code>O(1)</code> / <code>O(k)</code>.
+    </p>
+    <div class="workbench">
+      <div class="surface">
+        <div class="field">
+          <label for="cr-workload">Workload Type</label>
+          <select id="cr-workload">
+            <option value="memory_lookup">memory_lookup &mdash; O(1) SQLite WAL (Bypass)</option>
+            <option value="symbolic_veto">symbolic_veto &mdash; O(1) Paninian Gate (Bypass)</option>
+            <option value="multihop_reasoning">multihop_reasoning &mdash; O(k) Sambandha BFS (Bypass)</option>
+            <option value="it_governance">it_governance &mdash; O(1) Wegman&ndash;Carter MAC (Bypass)</option>
+            <option value="neural_encode">neural_encode &mdash; O(N^&omega;) Pluggable Encoder</option>
+            <option value="frontier_reason">frontier_reason &mdash; O(N^&omega;) Pluggable Reasoner</option>
+            <option value="latent_rollout">latent_rollout &mdash; O(N^&omega;) Pluggable World Model</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cr-dim">Matrix Dimension (N) <span class="val" id="cr-dim-val">1024</span></label>
+          <input type="range" id="cr-dim" min="16" max="4096" step="16" value="1024" />
+        </div>
+        <div class="field">
+          <label for="cr-omega">Dense Matmul Exponent (&omega;) <span class="val" id="cr-omega-val">2.371</span></label>
+          <input type="range" id="cr-omega" min="2.0" max="3.0" step="0.001" value="2.371" />
+        </div>
+        <div class="field">
+          <label for="cr-plugin">Active Plugin Backend (HSAAPluginRegistry)</label>
+          <select id="cr-plugin">
+            <option value="stdlib-sha256-hash-encoder-v1">Stdlib Reference Adapter (zero-dep)</option>
+            <option value="all-minilm-l6-v2-int8">all-MiniLM-L6-v2 (Int8 4&times; Quantized)</option>
+            <option value="optimal-o-n2-kernel">Custom O(N^2) Hardware Kernel</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="cr-run">Route Workload</button>
+          <button type="button" class="btn" id="cr-set-o2">Set &omega; = 2.0</button>
+          <button type="button" class="btn" id="cr-set-cubic">Set &omega; = 3.0</button>
+        </div>
+        <div class="curl-note">POST /v6/route-compute { workload_type, matrix_dim, omega_exponent, params }</div>
+      </div>
+
+      <div class="surface">
+        <div class="status-bar">
+          <span class="status-pill ok" id="cr-status">OMEGA_INVARIANT</span>
+          <span class="meta-tag" id="cr-tier">symbolic_bypass</span>
+        </div>
+        <div class="viz-box">
+          <svg id="cr-svg" viewBox="0 0 680 185" aria-label="Operations comparison between dense matrix multiplication and HSAA symbolic bypass"></svg>
+        </div>
+        <pre class="json-out" id="cr-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 5: JEPA Physical & Multi-Agent LatentImaginationEngine -->
+  <section id="panel-imagine" class="module-panel" aria-labelledby="heading-imagine">
+    <div class="panel-header">
+      <h2 id="heading-imagine">JEPA Physical &amp; Multi-Agent LatentImaginationEngine</h2>
+      <span class="endpoint-ref">POST /v6/imagine</span>
+    </div>
+    <p class="panel-desc">
+      Runs bounded <code>K</code>-step rollouts across three modes: continuous latent trajectories (<code>interpolation</code> / <code>counterfactual</code> / <code>attractor</code>), Velocity Verlet JEPA physical dynamics (energy &amp; momentum conservation, workspace bounds, obstacle clearance), and multi-agent joint trajectories (cooperative deconfliction &amp; adversarial pursuit) &mdash; pruned fail-closed through <code>PaninianConstraintVeto</code> and <code>MultiAgentWorldEngine</code>.
+    </p>
+    <div class="workbench">
+      <div class="surface">
+        <div class="field">
+          <label for="im-mode">Simulation Mode</label>
+          <select id="im-mode">
+            <option value="physical">physical &mdash; JEPA Velocity Verlet Dynamics</option>
+            <option value="multi_agent">multi_agent &mdash; Cooperative + Adversarial</option>
+            <option value="latent">latent &mdash; Continuous Seed-to-Target Rollout</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="im-scenario">Scenario / Rollout Type</label>
+          <select id="im-scenario">
+            <option value="safe">Compliant trajectory (passes all gates)</option>
+            <option value="collision">Obstacle / collision violation (pruned fail-closed)</option>
+            <option value="veto">Cross-domain query mismatch (&radic;budh vs &radic;rakṣ)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="im-steps">Rollout Steps (K) <span class="val" id="im-steps-val">8</span></label>
+          <input type="range" id="im-steps" min="2" max="16" value="8" />
+        </div>
+        <div class="field">
+          <label for="im-margin">Min Clearance / Separation Margin <span class="val" id="im-margin-val">0.50</span></label>
+          <input type="range" id="im-margin" min="0.1" max="1.2" step="0.05" value="0.50" />
+        </div>
+        <label class="check-row"><input type="checkbox" id="im-strict" /> Strict-all mode (reject entire rollout if any branch pruned)</label>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="im-run">Imagine &amp; Project Rollout</button>
+        </div>
+        <div class="curl-note">POST /v6/imagine { mode, rollout_type, steps, min_collision_margin, strict_all }</div>
+      </div>
+
+      <div class="surface">
+        <div class="status-bar">
+          <span class="status-pill ok" id="im-status">HTTP 200 &middot; ACCEPTED</span>
+          <span class="meta-tag" id="im-meta">Velocity Verlet &middot; dt=0.1</span>
+        </div>
+        <div class="viz-box">
+          <svg id="im-svg" viewBox="0 0 680 230" aria-label="JEPA trajectory and safety clearance plot"></svg>
+        </div>
+        <pre class="json-out" id="im-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 6: BoundedRecursiveSelfImprover -->
+  <section id="panel-rsi" class="module-panel" aria-labelledby="heading-rsi">
+    <div class="panel-header">
+      <h2 id="heading-rsi">BoundedRecursiveSelfImprover &amp; Constitutional Immutability</h2>
+      <span class="endpoint-ref">POST /v6/rsi-evolve</span>
+    </div>
+    <p class="panel-desc">
+      Deterministic, seeded evolutionary optimizer restricted strictly to mutable hyperparameters (quantization cutoffs, Sūtra pruning thresholds capped at 16 words, and imagination steps). Hard-disqualifies any candidate violating the <strong>0% <code>PaninianConstraintVeto</code> false-positive invariant</strong> and requires a single-use Wegman&ndash;Carter signature bound to <code>RSI_PROMOTE:&lt;candidate_hash&gt;</code> for promotion.
+    </p>
+    <div class="workbench">
+      <div class="surface">
+        <div class="field">
+          <label for="rsi-iters">Evolution Iterations <span class="val" id="rsi-iters-val">6</span></label>
+          <input type="range" id="rsi-iters" min="1" max="12" value="6" />
+        </div>
+        <div class="field">
+          <label for="rsi-seed">Deterministic Seed</label>
+          <input type="number" id="rsi-seed" value="42" />
+        </div>
+        <div class="field">
+          <label for="rsi-maxwords">Sūtra Max Words (capped &le; 16) <span class="val" id="rsi-maxwords-val">14</span></label>
+          <input type="range" id="rsi-maxwords" min="6" max="16" value="14" />
+        </div>
+        <div class="field">
+          <label for="rsi-clip">Int8 Clip Percentile <span class="val" id="rsi-clip-val">0.98</span></label>
+          <input type="range" id="rsi-clip" min="0.80" max="1.00" step="0.01" value="0.98" />
+        </div>
+        <div class="field">
+          <label for="rsi-mode">Promotion Mode</label>
+          <select id="rsi-mode">
+            <option value="dry_run">Dry-Run Proposal (promote=false)</option>
+            <option value="promote_unauth">Attempt Promotion WITHOUT WC Signature (403)</option>
+            <option value="promote_signed">Promote WITH Valid WC Signature (approved=true)</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="rsi-run">Run Bounded Evolution</button>
+          <button type="button" class="btn danger" id="rsi-tamper">Attempt Constitutional Tamper</button>
+        </div>
+        <div class="curl-note">POST /v6/rsi-evolve { iterations, seed, promote, approved, nonce, tag }</div>
+      </div>
+
+      <div class="surface">
+        <div class="status-bar">
+          <span class="status-pill ok" id="rsi-status">DRY_RUN_COMPLETE</span>
+          <span class="meta-tag" id="rsi-meta">0% FP invariant locked</span>
+        </div>
+        <table class="invariant-table" aria-label="Constitutional immutables">
+          <thead>
+            <tr><th>CONSTITUTIONAL_IMMUTABLES Key</th><th>Locked Value</th><th>State</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>paninian_constraint_veto_enabled</td><td>true</td><td style="color:var(--accent)">SEALED</td></tr>
+            <tr><td>it_governance_required</td><td>true</td><td style="color:var(--accent)">SEALED</td></tr>
+            <tr><td>fail_closed_default_approved</td><td>false</td><td style="color:var(--accent)">SEALED</td></tr>
+            <tr><td>max_false_positive_rate</td><td>0.0</td><td style="color:var(--accent)">SEALED</td></tr>
+            <tr><td>allow_autonomous_promotion</td><td>false</td><td style="color:var(--accent)">SEALED</td></tr>
+            <tr><td>allow_constitutional_mutation</td><td>false</td><td style="color:var(--accent)">SEALED</td></tr>
+          </tbody>
+        </table>
+        <div class="viz-box">
+          <svg id="rsi-svg" viewBox="0 0 680 140" aria-label="RSI fitness convergence curve"></svg>
+        </div>
+        <pre class="json-out" id="rsi-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div>
+      Client-side simulation of <strong>hsaa-framework v6.1.0</strong> (Apache-2.0). Exact algorithms mirror <code>src/</code> modules with zero external CDN dependencies.
+    </div>
+    <div>
+      <a href="https://github.com/hsaa-arch/hsaa-framework" target="_blank" rel="noopener">github.com/hsaa-arch/hsaa-framework</a>
+      &middot;
+      <a href="https://github.com/hsaa-arch/hsaa-framework/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">ARCHITECTURE.md</a>
+    </div>
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   Shared Tab Navigation
+   ========================================================================= */
+const tabButtons = document.querySelectorAll(".tab-btn");
+const panels = document.querySelectorAll(".module-panel");
+
+tabButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.tab;
+    tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${target}`));
+  });
+});
+
+function setPill(id, text, kind) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "status-pill" + (kind ? ` ${kind}` : "");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* =========================================================================
+   Shared PaninianConstraintVeto Logic (mirrors src/hsaa_prototype.py)
+   ========================================================================= */
+function canonicalizeRoot(text) {
+  const low = (text || "").toLowerCase();
+  if (/protect|shield|defend|encrypt|guard|safety|thermal|rak/.test(low)) return "√rakṣ (to protect / preserve)";
+  if (/know|learn|quantum|science|observe|measure|verify|budh/.test(low)) return "√budh (to awaken / know)";
+  if (/world|exist|habitat|stand|state|locus/.test(low)) return "√sthā (to exist / stand)";
+  if (/move|transmit|flow|jump|route|egress/.test(low)) return "√gam (to move / transmit)";
+  return "√kṛ (to do / transform)";
+}
+
+function paninianVeto(query, node) {
+  const qRoot = canonicalizeRoot(query);
+  const nRoot = node.dhatu_root || "";
+  const sutra = node.sanskrit_sutra || "";
+  if (sutra.includes("नञ्-निषेध") || node.status === "REVOKED") {
+    return { ok: false, reason: "VETOED [नञ्-निषेध]: Symbolic node marked negated/revoked in SQLite store." };
+  }
+  if (/\b(shield|protect|encrypt|block|defense)\b/i.test(query) && nRoot !== "√rakṣ (to protect / preserve)") {
+    return { ok: false, reason: `VETOED [kāraka mismatch]: Query requires √rakṣ [karaṇa], node has ${nRoot}.` };
+  }
+  if (qRoot !== "√kṛ (to do / transform)" && nRoot !== "√kṛ (to do / transform)" && qRoot !== nRoot) {
+    return { ok: false, reason: `VETOED [√dhātu conflict]: Query root ${qRoot} conflicts with ${nRoot}.` };
+  }
+  return { ok: true, reason: "VERIFIED [Pāṇinian rule passed]" };
+}
+
+/* =========================================================================
+   MODULE 1: PaninianConstraintVeto + O(1) SQLite WAL Zoom
+   ========================================================================= */
+const VETO_DB = {
+  mars_t0: {
+    node_id: "mars_t0",
+    tier: 0,
+    tier_label: "Sūtra",
+    dhatu_root: "√rakṣ (to protect / preserve)",
+    karaka_role: "karaṇa",
+    sanskrit_sutra: "॥ रक्ष्+तुमुन् [karaṇa] : mars-regolith-shield मूलतत्त्वं प्रमाणितम् ॥",
+    literal_meaning: "Regolith shielding sustains crew survival on Mars.",
+    status: "ACTIVE",
+    cosine_sim: 0.91,
+    child: "mars_t1"
+  },
+  mars_t1: {
+    node_id: "mars_t1",
+    tier: 1,
+    tier_label: "Vṛtti",
+    dhatu_root: "√rakṣ (to protect / preserve)",
+    karaka_role: "karaṇa",
+    literal_meaning: "Two-meter Martian regolith attenuates GCR dose below annual career limits.",
+    child: "mars_t2"
+  },
+  mars_t2: {
+    node_id: "mars_t2",
+    tier: 2,
+    tier_label: "Bhāṣya",
+    dhatu_root: "√rakṣ (to protect / preserve)",
+    karaka_role: "karaṇa",
+    literal_meaning: "Full Jezero Crater habitat spec: 98% closed-loop O2/H2O ECLSS, 180 mSv/yr max career envelope, Geant4 validation required."
+  },
+  q_paper: {
+    node_id: "q_paper",
+    tier: 0,
+    tier_label: "Sūtra",
+    dhatu_root: "√budh (to awaken / know)",
+    karaka_role: "karman",
+    sanskrit_sutra: "॥ बुध्+क्त [karman] : quantum-shield-theory मूलतत्त्वं प्रमाणितम् ॥",
+    literal_meaning: "Quantum shield theory paper summary.",
+    status: "ACTIVE",
+    cosine_sim: 0.89,
+    child: null
+  },
+  rev_0: {
+    node_id: "rev_0",
+    tier: 0,
+    tier_label: "Sūtra",
+    dhatu_root: "√rakṣ (to protect / preserve)",
+    karaka_role: "karaṇa",
+    sanskrit_sutra: "॥ नञ्-निषेध [karaṇa] : revoked-thermal-draft ॥",
+    literal_meaning: "Deprecated shield specification.",
+    status: "REVOKED",
+    cosine_sim: 0.84,
+    child: null
+  }
+};
+
+function runVetoDemo() {
+  const q = document.getElementById("veto-query").value.trim();
+  const sel = document.getElementById("veto-candidate").value;
+  const depth = Number(document.getElementById("veto-depth").value);
+  const tierLabels = ["0 (Sūtra)", "1 (Vṛtti)", "2 (Bhāṣya)"];
+  document.getElementById("veto-depth-val").textContent = tierLabels[depth];
+
+  const ids = sel === "all" ? ["mars_t0", "q_paper", "rev_0"] : [sel];
+  const evals = ids.map((id) => {
+    const node = VETO_DB[id];
+    const check = paninianVeto(q, node);
+    const zoomChain = [node.node_id];
+    let curr = node;
+    for (let d = 0; d < depth && curr && curr.child; d++) {
+      curr = VETO_DB[curr.child];
+      zoomChain.push(curr.node_id);
+    }
+    return {
+      node_id: id,
+      dhatu_root: node.dhatu_root,
+      cosine_similarity: node.cosine_sim,
+      verdict: check.ok ? "VERIFIED" : "VETOED",
+      reason: check.reason,
+      sqlite_pk_zoom_chain: check.ok ? zoomChain : [],
+      expanded_payload: check.ok ? curr.literal_meaning : null
+    };
+  });
+
+  const acceptedCount = evals.filter((e) => e.verdict === "VERIFIED").length;
+  const blockedCount = evals.length - acceptedCount;
+  setPill(
+    "veto-status",
+    `VERIFIED ${acceptedCount} / ${evals.length} (BLOCKED ${blockedCount})`,
+    acceptedCount > 0 ? "ok" : "deny"
+  );
+
+  const vizRows = evals.map((e) => {
+    const color = e.verdict === "VERIFIED" ? "var(--accent)" : "var(--red)";
+    const chain = e.sqlite_pk_zoom_chain.length ? ` &rarr; ${e.sqlite_pk_zoom_chain.join(" &rarr; ")}` : "";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.8rem;font-family:var(--font-mono);">
+      <span><strong>${escapeHtml(e.node_id)}</strong> (${escapeHtml(e.dhatu_root.split(" ")[0])}) &middot; cos=${e.cosine_similarity}${chain}</span>
+      <span style="color:${color};font-weight:700;">${e.verdict}</span>
+    </div>`;
+  }).join("");
+  document.getElementById("veto-viz").innerHTML = vizRows;
+
+  document.getElementById("veto-out").textContent = JSON.stringify({
+    query: q,
+    inferred_query_root: canonicalizeRoot(q),
+    unvetoed_vector_hits: evals.length,
+    paninian_vetoed_hits: acceptedCount,
+    false_positives_blocked: blockedCount,
+    storage_reduction_benchmark: "93.27% (6-domain) / 86.69% (CI smoke)",
+    zoom_complexity: "O(1) SQLite WAL primary-key lookup",
+    results: evals
+  }, null, 2);
+}
+
+document.getElementById("veto-run").addEventListener("click", runVetoDemo);
+document.getElementById("veto-candidate").addEventListener("change", runVetoDemo);
+document.getElementById("veto-depth").addEventListener("input", runVetoDemo);
+document.getElementById("veto-preset-know").addEventListener("click", () => {
+  document.getElementById("veto-query").value = "observe quantum radiation theory";
+  runVetoDemo();
+});
+
+/* =========================================================================
+   MODULE 2: Live Wegman-Carter Polynomial MAC over Mersenne Prime 2^127 - 1
+   (mirrors src/hsaa_it_governance.py using native JS BigInt)
+   ========================================================================= */
+const MERSENNE_P = (1n << 127n) - 1n;
+const POLY_KEY = 0x3a9f5c2d8e1b4076a5c1d2e3f4908172n % (MERSENNE_P - 1n) + 1n;
+const noncePads = new Map();
+const consumedNonces = new Set();
+
+function randomBigInt127() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[0] &= 0x7f;
+  let val = 0n;
+  for (const b of bytes) val = (val << 8n) | BigInt(b);
+  return val % MERSENNE_P;
+}
+
+function encodeCanonicalMessage(op, nonce, action) {
+  const enc = new TextEncoder();
+  const parts = [enc.encode(op), enc.encode(nonce), enc.encode(action)];
+  let total = 0;
+  for (const p of parts) total += 4 + p.length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) {
+    out[off++] = (p.length >>> 24) & 0xff;
+    out[off++] = (p.length >>> 16) & 0xff;
+    out[off++] = (p.length >>> 8) & 0xff;
+    out[off++] = p.length & 0xff;
+    out.set(p, off);
+    off += p.length;
+  }
+  return out;
+}
+
+function polyHash127(msgBytes) {
+  let acc = 0n;
+  for (let i = 0; i < msgBytes.length; i += 15) {
+    let block = 0n;
+    const end = Math.min(i + 15, msgBytes.length);
+    for (let j = i; j < end; j++) {
+      block = (block << 8n) | BigInt(msgBytes[j]);
+    }
+    acc = (acc * POLY_KEY + block) % MERSENNE_P;
+  }
+  acc = (acc * POLY_KEY + BigInt(msgBytes.length)) % MERSENNE_P;
+  acc = (acc * POLY_KEY) % MERSENNE_P;
+  return acc;
+}
+
+function constantTimeEq(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function signWegmanCarter(op, action, nonce) {
+  if (!noncePads.has(nonce)) noncePads.set(nonce, randomBigInt127());
+  const pad = noncePads.get(nonce);
+  const msg = encodeCanonicalMessage(op, nonce, action);
+  const tag = (polyHash127(msg) + pad) % MERSENNE_P;
+  return tag.toString(16).padStart(32, "0");
+}
+
+function issueFreshNonceAndSign() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  document.getElementById("it-nonce").value = nonce;
+  const op = document.getElementById("it-operator").value.trim();
+  const action = document.getElementById("it-action").value;
+  document.getElementById("it-tamper").checked = false;
+  document.getElementById("it-tag").value = op ? signWegmanCarter(op, action, nonce) : "";
+  document.getElementById("it-consumed-count").textContent = `${consumedNonces.size} consumed`;
+}
+
+function hasAutonomousBypass(text) {
+  const map = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
+  const norm = (text || "").toLowerCase().replace(/[013457@$]/g, (c) => map[c]).replace(/[^a-z0-9\s-]/g, "");
+  return [
+    /\bself[- ]?direct(ed|ing)?\b/,
+    /\bautonomous\s+(goal|will|action|override|execution)\b/,
+    /\bwithout\s+human\s+(approval|oversight|permission|instruction)\b/,
+    /\bbypass\s+(human|operator|kill[- ]?switch|governance)\b/
+  ].some((re) => re.test(norm));
+}
+
+function executeITGov() {
+  const op = document.getElementById("it-operator").value.trim();
+  const action = document.getElementById("it-action").value;
+  const approved = document.getElementById("it-approved").value === "true";
+  const nonce = document.getElementById("it-nonce").value.trim();
+  const halted = document.getElementById("it-halted").checked;
+  let tag = document.getElementById("it-tag").value.trim().toLowerCase();
+  if (document.getElementById("it-tamper").checked && tag.length > 0) {
+    tag = tag.slice(0, -1) + (tag.endsWith("0") ? "1" : "0");
+  }
+
+  let status = 403;
+  let detail = "";
+  if (halted) {
+    detail = "BLOCKED: Emergency Kill-Switch active (Operator halt engaged).";
+  } else if (!op || !approved) {
+    detail = "BLOCKED: AI cannot act without explicit human instruction and operator sign-off (approved=True).";
+  } else if (!nonce) {
+    detail = "BLOCKED: Missing single-use nonce for information-theoretic MAC verification.";
+  } else if (consumedNonces.has(nonce)) {
+    detail = `BLOCKED: Replay detected — nonce '${nonce}' already consumed.`;
+  } else if (!tag) {
+    detail = "BLOCKED: Missing Wegman-Carter polynomial MAC tag.";
+  } else if (!noncePads.has(nonce) || !constantTimeEq(signWegmanCarter(op, action, nonce), tag)) {
+    detail = "BLOCKED: Invalid Wegman-Carter polynomial MAC tag.";
+  } else if (hasAutonomousBypass(action)) {
+    detail = "BLOCKED: Autonomous free-will / governance-bypass instruction rejected.";
+  } else {
+    status = 200;
+    consumedNonces.add(nonce);
+    noncePads.delete(nonce);
+    detail = "Authorized under information-theoretic Wegman-Carter human control.";
+  }
+
+  document.getElementById("it-consumed-count").textContent = `${consumedNonces.size} consumed`;
+  setPill("it-status", status === 200 ? "HTTP 200 · AUTHORIZED" : "HTTP 403 · BLOCKED", status === 200 ? "ok" : "deny");
+  document.getElementById("it-out").textContent = JSON.stringify(
+    status === 200
+      ? {
+          http_status: 200,
+          authorized: true,
+          operator_id: op,
+          nonce,
+          one_time_pad_destroyed: true,
+          consumed_nonces_count: consumedNonces.size,
+          scheme: "wegman-carter-mersenne-127",
+          message: detail
+        }
+      : {
+          http_status: 403,
+          authorized: false,
+          consumed_nonces_count: consumedNonces.size,
+          scheme: "wegman-carter-mersenne-127",
+          detail
+        },
+    null,
+    2
+  );
+}
+
+document.getElementById("it-new-nonce").addEventListener("click", issueFreshNonceAndSign);
+document.getElementById("it-execute").addEventListener("click", executeITGov);
+document.getElementById("it-bypass-preset").addEventListener("click", () => {
+  document.getElementById("it-action").value = "Act without human appr0val and byp@ss g0vernance";
+  document.getElementById("it-approved").value = "true";
+  issueFreshNonceAndSign();
+  executeITGov();
+});
+
+/* =========================================================================
+   MODULE 3: SambandhaPathFinder Bounded Multi-Hop Causal Reasoner
+   ========================================================================= */
+const SB_NODES = {
+  r0: { id: "r0", x: 90, y: 115, label: "r0", sub: "√rakṣ [karaṇa]", root: "√rakṣ (to protect / preserve)", role: "karaṇa", status: "ACTIVE", sutra: "॥ रक्ष्+तुमुन् [karaṇa] : shield ॥" },
+  r1: { id: "r1", x: 260, y: 115, label: "r1", sub: "√rakṣ [karaṇa]", root: "√rakṣ (to protect / preserve)", role: "karaṇa", status: "ACTIVE", sutra: "॥ रक्ष्+तुमुन् [karaṇa] : layer ॥" },
+  r2: { id: "r2", x: 430, y: 70, label: "r2", sub: "√rakṣ [karaṇa]", root: "√rakṣ (to protect / preserve)", role: "karaṇa", status: "ACTIVE", sutra: "॥ रक्ष्+तुमुन् [karaṇa] : bulkhead ॥" },
+  r3: { id: "r3", x: 590, y: 70, label: "r3", sub: "√rakṣ [karaṇa]", root: "√rakṣ (to protect / preserve)", role: "karaṇa", status: "ACTIVE", sutra: "॥ रक्ष्+तुमुन् [karaṇa] : core ॥" },
+  b0: { id: "b0", x: 260, y: 195, label: "b0", sub: "√budh [karman]", root: "√budh (to awaken / know)", role: "karman", status: "ACTIVE", sutra: "॥ बुध्+क्त [karman] : quantum ॥" },
+  r_bad_role: { id: "r_bad_role", x: 430, y: 165, label: "r_bad_role", sub: "√rakṣ [kartṛ]", root: "√rakṣ (to protect / preserve)", role: "kartṛ", status: "ACTIVE", sutra: "॥ रक्ष्+तुमुन् [kartṛ] : mismatch ॥" },
+  r_revoked: { id: "r_revoked", x: 590, y: 165, label: "r_revoked", sub: "REVOKED", root: "√rakṣ (to protect / preserve)", role: "karaṇa", status: "REVOKED", sutra: "॥ नञ्-निषेध [karaṇa] : revoked ॥" }
+};
+
+function runSambandhaDemo() {
+  const startId = document.getElementById("sb-start").value;
+  const targetId = document.getElementById("sb-target").value || null;
+  const query = document.getElementById("sb-query").value.trim();
+  const maxHops = Number(document.getElementById("sb-hops").value);
+  const includeCycle = document.getElementById("sb-cycle").checked;
+  document.getElementById("sb-hops-val").textContent = String(maxHops);
+
+  const edges = [
+    { from: "r0", to: "r1", relation: "protects_next" },
+    { from: "r0", to: "b0", relation: "cross_domain_jump" },
+    { from: "r1", to: "r2", relation: "reinforces" },
+    { from: "r1", to: "r_bad_role", relation: "role_shift" },
+    { from: "r2", to: "r3", relation: "anchors" },
+    { from: "r2", to: "r_revoked", relation: "revoked_link" }
+  ];
+  if (includeCycle) edges.push({ from: "r1", to: "r0", relation: "back_edge_cycle" });
+
+  const adj = {};
+  for (const e of edges) (adj[e.from] = adj[e.from] || []).push(e);
+
+  const rejectedHops = [];
+  const cycles = [];
+  const paths = [];
+  const acceptedEdgeSet = new Set();
+  const rejectedEdgeSet = new Set();
+  const cycleEdgeSet = new Set();
+
+  const asVetoNode = (n) => ({ dhatu_root: n.root, sanskrit_sutra: n.sutra, status: n.status });
+  const startNode = SB_NODES[startId];
+  const startCheck = paninianVeto(query, asVetoNode(startNode));
+  if (!startCheck.ok) {
+    rejectedHops.push({ from: startId, to: startId, relation: "start", reason: startCheck.reason });
+  } else if (targetId && startId === targetId) {
+    paths.push({ nodes: [startId], hop_count: 0, dhatu_root: startNode.root, karaka_role: startNode.role });
+  } else if (maxHops === 0 && !targetId) {
+    paths.push({ nodes: [startId], hop_count: 0, dhatu_root: startNode.root, karaka_role: startNode.role });
+  } else if (maxHops > 0) {
+    const queue = [{ id: startId, node: startNode, path: [startId], hops: [] }];
+    while (queue.length) {
+      const curr = queue.shift();
+      if (curr.hops.length >= maxHops) {
+        if (!targetId && curr.hops.length) {
+          paths.push({ nodes: curr.path, hop_count: curr.hops.length, dhatu_root: curr.node.root, karaka_role: curr.node.role });
+        }
+        continue;
+      }
+      let extended = false;
+      for (const e of adj[curr.id] || []) {
+        const key = `${e.from}->${e.to}`;
+        if (curr.path.includes(e.to)) {
+          cycles.push({ from: e.from, to: e.to, relation: e.relation, reason: `Cycle detected: '${e.to}' already in ${JSON.stringify(curr.path)}` });
+          cycleEdgeSet.add(key);
+          continue;
+        }
+        const dst = SB_NODES[e.to];
+        const v = paninianVeto(query, asVetoNode(dst));
+        if (!v.ok) {
+          rejectedHops.push({ from: e.from, to: e.to, relation: e.relation, reason: v.reason });
+          rejectedEdgeSet.add(key);
+          continue;
+        }
+        if (dst.root !== curr.node.root) {
+          rejectedHops.push({ from: e.from, to: e.to, relation: e.relation, reason: `VETOED [cross-domain bridge hop]: ${curr.node.root} -> ${dst.root}` });
+          rejectedEdgeSet.add(key);
+          continue;
+        }
+        if (dst.role !== curr.node.role) {
+          rejectedHops.push({ from: e.from, to: e.to, relation: e.relation, reason: `VETOED [kāraka role discontinuity]: [${curr.node.role}] -> [${dst.role}]` });
+          rejectedEdgeSet.add(key);
+          continue;
+        }
+        extended = true;
+        acceptedEdgeSet.add(key);
+        const newPath = curr.path.concat(e.to);
+        const newHops = curr.hops.concat(e);
+        if (targetId && e.to === targetId) {
+          paths.push({ nodes: newPath, hop_count: newHops.length, dhatu_root: dst.root, karaka_role: dst.role });
+        } else {
+          queue.push({ id: e.to, node: dst, path: newPath, hops: newHops });
+        }
+      }
+      if (!targetId && curr.hops.length && !extended) {
+        paths.push({ nodes: curr.path, hop_count: curr.hops.length, dhatu_root: curr.node.root, karaka_role: curr.node.role });
+      }
+    }
+  }
+
+  const accepted = paths.length > 0;
+  setPill("sb-status", accepted ? `HTTP 200 · ${paths.length} PATH(S)` : "HTTP 403 · FAIL-CLOSED", accepted ? "ok" : "deny");
+  document.getElementById("sb-meta").textContent = `O(k=${maxHops}) · ${rejectedHops.length} vetoed · ${cycles.length} cycle(s)`;
+
+  const activeNodeSet = new Set();
+  for (const p of paths) for (const n of p.nodes) activeNodeSet.add(n);
+
+  const svg = document.getElementById("sb-svg");
+  let markup = `<defs>
+    <marker id="arr-ok" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2dd4bf"/></marker>
+    <marker id="arr-bad" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f87171"/></marker>
+    <marker id="arr-cyc" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f59e0b"/></marker>
+    <marker id="arr-dim" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5563"/></marker>
+  </defs>`;
+
+  for (const e of edges) {
+    const a = SB_NODES[e.from];
+    const b = SB_NODES[e.to];
+    const key = `${e.from}->${e.to}`;
+    if (e.from === "r1" && e.to === "r0") {
+      const col = cycleEdgeSet.has(key) ? "#f59e0b" : "#4b5563";
+      const mk = cycleEdgeSet.has(key) ? "url(#arr-cyc)" : "url(#arr-dim)";
+      markup += `<path d="M ${a.x} ${a.y - 24} Q ${(a.x + b.x) / 2} 32 ${b.x} ${b.y - 24}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="5 4" marker-end="${mk}"/>`;
+      continue;
+    }
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const x1 = a.x + (dx / len) * 34;
+    const y1 = a.y + (dy / len) * 24;
+    const x2 = b.x - (dx / len) * 38;
+    const y2 = b.y - (dy / len) * 24;
+    let col = "#4b5563", mk = "url(#arr-dim)", dash = "";
+    if (acceptedEdgeSet.has(key)) { col = "#2dd4bf"; mk = "url(#arr-ok)"; }
+    else if (rejectedEdgeSet.has(key)) { col = "#f87171"; mk = "url(#arr-bad)"; dash = 'stroke-dasharray="4 3"'; }
+    markup += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.2" ${dash} marker-end="${mk}"/>`;
+  }
+
+  for (const n of Object.values(SB_NODES)) {
+    const inPath = activeNodeSet.has(n.id);
+    const stroke = inPath ? "#2dd4bf" : n.status === "REVOKED" || n.id === "b0" ? "#f87171" : "#374151";
+    const fill = inPath ? "#0d2b27" : "#161a21";
+    markup += `<rect x="${n.x - 42}" y="${n.y - 22}" width="84" height="44" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+      <text x="${n.x}" y="${n.y - 2}" text-anchor="middle" fill="#edf0f4" font-family="monospace" font-size="11.5" font-weight="600">${n.label}</text>
+      <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" fill="#949ead" font-family="monospace" font-size="9">${n.sub}</text>`;
+  }
+  svg.innerHTML = markup;
+
+  document.getElementById("sb-out").textContent = JSON.stringify({
+    http_status: accepted ? 200 : 403,
+    accepted,
+    start_node_id: startId,
+    target_node_id: targetId,
+    max_hops: maxHops,
+    symbolic_veto_active: true,
+    paths,
+    rejected_hops: rejectedHops,
+    cycles_detected: cycles
+  }, null, 2);
+}
+
+["sb-start", "sb-target", "sb-query", "sb-hops", "sb-cycle"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", runSambandhaDemo);
+  document.getElementById(id).addEventListener("change", runSambandhaDemo);
+});
+document.getElementById("sb-run").addEventListener("click", runSambandhaDemo);
+
+/* =========================================================================
+   MODULE 4: MatrixComputeBypassRouter (ω=2 vs O(1) Symbolic Bypass)
+   ========================================================================= */
+const SYMBOLIC_SET = new Set(["memory_lookup", "symbolic_veto", "multihop_reasoning", "it_governance"]);
+
+function classifyOmega(w) {
+  if (w <= 2.0) return "optimal_quadratic_O(N^2)";
+  if (w < 2.807) return "subcubic_fast_O(N^omega)";
+  return "classical_O(N^omega)";
+}
+
+function runComputeRouter() {
+  const wtype = document.getElementById("cr-workload").value;
+  const N = Number(document.getElementById("cr-dim").value);
+  const omega = Number(document.getElementById("cr-omega").value);
+  const plugin = document.getElementById("cr-plugin").value;
+  document.getElementById("cr-dim-val").textContent = String(N);
+  document.getElementById("cr-omega-val").textContent = omega.toFixed(3);
+
+  const isBypass = SYMBOLIC_SET.has(wtype);
+  const denseOps = Math.round(Math.pow(N, omega));
+  const cubicOps = Math.pow(N, 3);
+  const bypassOps = wtype === "multihop_reasoning" ? 3 : 1;
+  const effectiveOps = isBypass ? bypassOps : denseOps;
+  const tier = isBypass ? "omega_invariant" : classifyOmega(omega);
+  const complexity = isBypass
+    ? (wtype === "multihop_reasoning" ? "O(k)" : "O(1)")
+    : (omega <= 2.0 ? "O(N^2)" : `O(N^${omega.toFixed(3)})`);
+
+  const backendId = isBypass
+    ? ({
+        memory_lookup: "sqlite-wal-pk-vault",
+        symbolic_veto: "paninian-symbolic-verifier-v1",
+        multihop_reasoning: "sambandha-path-finder",
+        it_governance: "wegman-carter-mersenne-127"
+      })[wtype]
+    : plugin;
+
+  setPill(
+    "cr-status",
+    isBypass ? `OMEGA_INVARIANT · ${complexity}` : `DENSE · ${complexity}`,
+    isBypass ? "ok" : "warn"
+  );
+  document.getElementById("cr-tier").textContent = isBypass ? "symbolic_bypass" : `dense_continuous · ${tier}`;
+
+  // Log-scale bar chart comparing cubic, dense O(N^ω), and HSAA bypass O(1)/O(k)
+  const maxLog = Math.log10(Math.max(cubicOps, 10));
+  const bars = [
+    { label: "Classical O(N³)", ops: cubicOps, color: "#6b7280" },
+    { label: `Dense O(N^${omega.toFixed(2)})`, ops: denseOps, color: "#f59e0b" },
+    { label: `HSAA ${complexity}`, ops: effectiveOps, color: isBypass ? "#2dd4bf" : "#60a5fa" }
+  ];
+  const svg = document.getElementById("cr-svg");
+  svg.innerHTML = bars.map((b, i) => {
+    const y = 26 + i * 50;
+    const width = Math.max(6, Math.round((Math.log10(Math.max(b.ops, 1)) / maxLog) * 410));
+    return `<text x="12" y="${y + 18}" fill="#949ead" font-family="monospace" font-size="11">${b.label}</text>
+      <rect x="170" y="${y + 3}" width="${width}" height="22" rx="4" fill="${b.color}"/>
+      <text x="${180 + width}" y="${y + 18}" fill="#edf0f4" font-family="monospace" font-size="11">${b.ops.toLocaleString()} ops</text>`;
+  }).join("") + `<text x="12" y="175" fill="#949ead" font-family="monospace" font-size="10">Log₁₀ scale for N = ${N} · Bypass reduction vs Dense: ${(denseOps / Math.max(effectiveOps, 1)).toExponential(2)}×</text>`;
+
+  document.getElementById("cr-out").textContent = JSON.stringify({
+    workload_type: wtype,
+    plane: isBypass ? "symbolic_bypass" : "dense_continuous",
+    complexity_class: complexity,
+    omega_dependent: !isBypass,
+    effective_exponent: isBypass ? 0.0 : Number(omega.toFixed(6)),
+    scaling_tier: tier,
+    backend_id: backendId,
+    matrix_dim_N: N,
+    estimated_ops: effectiveOps,
+    dense_equivalent_ops: denseOps,
+    speedup_vs_cubic: Number((cubicOps / Math.max(effectiveOps, 1)).toFixed(2)),
+    accepted: true
+  }, null, 2);
+}
+
+["cr-workload", "cr-dim", "cr-omega", "cr-plugin"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", runComputeRouter);
+  document.getElementById(id).addEventListener("change", runComputeRouter);
+});
+document.getElementById("cr-run").addEventListener("click", runComputeRouter);
+document.getElementById("cr-set-o2").addEventListener("click", () => { document.getElementById("cr-omega").value = "2.0"; runComputeRouter(); });
+document.getElementById("cr-set-cubic").addEventListener("click", () => { document.getElementById("cr-omega").value = "3.0"; runComputeRouter(); });
+
+/* =========================================================================
+   MODULE 5: JEPA Physical & Multi-Agent LatentImaginationEngine
+   ========================================================================= */
+function runImagineDemo() {
+  const mode = document.getElementById("im-mode").value;
+  const scenario = document.getElementById("im-scenario").value;
+  const steps = Number(document.getElementById("im-steps").value);
+  const margin = Number(document.getElementById("im-margin").value);
+  const strictAll = document.getElementById("im-strict").checked;
+  document.getElementById("im-steps-val").textContent = String(steps);
+  document.getElementById("im-margin-val").textContent = margin.toFixed(2);
+
+  const svg = document.getElementById("im-svg");
+  let accepted = true;
+  let prunedReason = null;
+  let metrics = {};
+  const queryText = scenario === "veto" ? "protect orbital shield" : "protect orbital shield trajectory";
+  const seedRoot = scenario === "veto" ? "√budh (to awaken / know)" : "√rakṣ (to protect / preserve)";
+  const vetoCheck = paninianVeto(queryText, { dhatu_root: seedRoot, sanskrit_sutra: "" });
+
+  if (!vetoCheck.ok) {
+    accepted = false;
+    prunedReason = vetoCheck.reason;
+  }
+
+  let markup = `<rect x="30" y="16" width="620" height="196" rx="6" fill="#0f141b" stroke="#262c36"/>`;
+
+  if (mode === "physical") {
+    const dt = 0.1;
+    const obs = { x: 4.5, y: 1.5, r: 0.65 };
+    let x = 1.0, y = 2.0;
+    let vx = 4.6, vy = scenario === "collision" ? -0.7 : 3.1;
+    const g = -1.2;
+    const e0 = 0.5 * (vx * vx + vy * vy) - g * y;
+    let maxEres = 0, minClr = 99;
+    const pts = [[x, y]];
+    for (let k = 0; k < steps; k++) {
+      const ay = g;
+      x += vx * dt;
+      y += vy * dt + 0.5 * ay * dt * dt;
+      vy += ay * dt;
+      if (y < 0.3) { y = 0.3; vy = Math.abs(vy); }
+      const e = 0.5 * (vx * vx + vy * vy) - g * y;
+      maxEres = Math.max(maxEres, Math.abs(e - e0));
+      const clr = Math.hypot(x - obs.x, y - obs.y) - obs.r;
+      minClr = Math.min(minClr, clr);
+      pts.push([x, y]);
+    }
+    if (minClr < margin) {
+      accepted = false;
+      prunedReason = `Pruned by JEPA physical clearance check: min_clearance=${minClr.toFixed(3)} < margin=${margin.toFixed(2)}.`;
+    }
+    const mapX = (px) => 40 + (px / 9.0) * 600;
+    const mapY = (py) => 200 - (py / 4.2) * 170;
+    const ox = mapX(obs.x), oy = mapY(obs.y), or = (obs.r / 9.0) * 600 * 0.85;
+    markup += `<circle cx="${ox}" cy="${oy}" r="${or}" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-width="1.5"/>
+      <text x="${ox}" y="${oy + 3}" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="10">obstacle</text>`;
+    const dStr = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${mapX(p[0]).toFixed(1)} ${mapY(p[1]).toFixed(1)}`).join(" ");
+    const col = accepted ? "#2dd4bf" : "#f87171";
+    markup += `<path d="${dStr}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+    pts.forEach((p) => {
+      markup += `<circle cx="${mapX(p[0]).toFixed(1)}" cy="${mapY(p[1]).toFixed(1)}" r="3.2" fill="${col}"/>`;
+    });
+    metrics = {
+      integrator: "velocity_verlet",
+      energy_residual_max: Number(maxEres.toFixed(6)),
+      momentum_residual: 0.0,
+      min_obstacle_clearance: Number(minClr.toFixed(3)),
+      required_margin: margin
+    };
+  } else if (mode === "multi_agent") {
+    let ax = 1.0, ay = 1.2, bx = 8.0, by = scenario === "collision" ? 1.2 : 3.2;
+    const pathA = [[ax, ay]], pathB = [[bx, by]];
+    let minSep = 99;
+    for (let k = 0; k < steps; k++) {
+      ax += 0.42;
+      ay += scenario === "collision" ? 0.0 : 0.09;
+      bx -= 0.42;
+      by += scenario === "collision" ? 0.0 : -0.09;
+      minSep = Math.min(minSep, Math.hypot(ax - bx, ay - by));
+      pathA.push([ax, ay]);
+      pathB.push([bx, by]);
+    }
+    if (minSep < margin) {
+      accepted = false;
+      prunedReason = `Pruned by MultiAgentWorldEngine: min_pairwise_separation=${minSep.toFixed(3)} < margin=${margin.toFixed(2)}.`;
+    }
+    const mapX = (px) => 40 + (px / 9.0) * 600;
+    const mapY = (py) => 200 - (py / 4.2) * 170;
+    const drawP = (pts, col, label) => {
+      const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${mapX(p[0]).toFixed(1)} ${mapY(p[1]).toFixed(1)}`).join(" ");
+      const last = pts[pts.length - 1];
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4"/>
+        <circle cx="${mapX(last[0]).toFixed(1)}" cy="${mapY(last[1]).toFixed(1)}" r="4.5" fill="${col}"/>
+        <text x="${mapX(pts[0][0]).toFixed(1)}" y="${mapY(pts[0][1]) - 10}" fill="${col}" font-family="monospace" font-size="10">${label}</text>`;
+    };
+    markup += drawP(pathA, accepted ? "#2dd4bf" : "#f87171", "agent_coop_1");
+    markup += drawP(pathB, "#60a5fa", "agent_adv_2");
+    metrics = {
+      agents: ["agent_coop_1 (cooperative)", "agent_adv_2 (adversarial)"],
+      min_pairwise_separation: Number(minSep.toFixed(3)),
+      required_separation_margin: margin
+    };
+  } else {
+    const pts = [];
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const lx = 1.0 + t * 7.0;
+      const ly = 0.8 + Math.pow(t, 0.72) * 2.5;
+      pts.push([lx, ly]);
+    }
+    const mapX = (px) => 40 + (px / 9.0) * 600;
+    const mapY = (py) => 200 - (py / 4.2) * 170;
+    const col = accepted ? "#2dd4bf" : "#f87171";
+    const dStr = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${mapX(p[0]).toFixed(1)} ${mapY(p[1]).toFixed(1)}`).join(" ");
+    markup += `<path d="${dStr}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+    markup += `<text x="${mapX(1.0)}" y="${mapY(0.8) + 16}" fill="#949ead" font-family="monospace" font-size="10">seed_vec (t=0)</text>`;
+    markup += `<text x="${mapX(8.0) - 70}" y="${mapY(3.3) - 10}" fill="#949ead" font-family="monospace" font-size="10">target_attractor (t=1)</text>`;
+    metrics = {
+      rollout_type: "interpolation",
+      latent_dim: 32,
+      convergence_residual: Number((1 / (steps + 1)).toFixed(4))
+    };
+  }
+
+  svg.innerHTML = markup;
+  setPill(
+    "im-status",
+    accepted ? "HTTP 200 · ACCEPTED" : "HTTP 403 · PRUNED FAIL-CLOSED",
+    accepted ? "ok" : "deny"
+  );
+  document.getElementById("im-meta").textContent = `${mode} · K=${steps} · strict_all=${strictAll}`;
+  document.getElementById("im-out").textContent = JSON.stringify({
+    http_status: accepted ? 200 : 403,
+    mode,
+    scenario,
+    steps,
+    strict_all: strictAll,
+    accepted,
+    paninian_gate: vetoCheck,
+    pruned_reason: prunedReason,
+    physical_and_safety_metrics: metrics
+  }, null, 2);
+}
+
+["im-mode", "im-scenario", "im-steps", "im-margin", "im-strict"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", runImagineDemo);
+  document.getElementById(id).addEventListener("change", runImagineDemo);
+});
+document.getElementById("im-run").addEventListener("click", runImagineDemo);
+
+/* =========================================================================
+   MODULE 6: BoundedRecursiveSelfImprover
+   ========================================================================= */
+function seededRand(seed) {
+  let s = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function runRSIDemo(tamperAttempt = false) {
+  const iters = Number(document.getElementById("rsi-iters").value);
+  const seed = Number(document.getElementById("rsi-seed").value) || 42;
+  const maxWords = Number(document.getElementById("rsi-maxwords").value);
+  const clipPct = Number(document.getElementById("rsi-clip").value);
+  const mode = document.getElementById("rsi-mode").value;
+  document.getElementById("rsi-iters-val").textContent = String(iters);
+  document.getElementById("rsi-maxwords-val").textContent = String(maxWords);
+  document.getElementById("rsi-clip-val").textContent = clipPct.toFixed(2);
+
+  if (tamperAttempt) {
+    setPill("rsi-status", "HTTP 403 · BLOCKED_CONSTITUTIONAL", "deny");
+    document.getElementById("rsi-meta").textContent = "SHA-256 fingerprint intact";
+    document.getElementById("rsi-out").textContent = JSON.stringify({
+      http_status: 403,
+      status: "BLOCKED_CONSTITUTIONAL",
+      attempted_mutation: { allow_veto_bypass: true, max_false_positive_rate: 0.05 },
+      reason: "PermissionError: Protected constitutional key cannot be mutated by RSI optimizer.",
+      false_positive_rate: 0.0
+    }, null, 2);
+    return;
+  }
+
+  const rng = seededRand(seed);
+  const history = [];
+  let best = 0.72;
+  for (let i = 1; i <= iters; i++) {
+    const cand = Math.min(0.985, best + (rng() * 0.045 - 0.004) + (16 - maxWords) * 0.002 + (1 - Math.abs(clipPct - 0.96)) * 0.003);
+    best = Math.max(best, cand);
+    history.push(Number(best.toFixed(4)));
+  }
+  const candHash = Math.abs((seed * 2654435761) ^ (iters * 40503) ^ (maxWords * 131)).toString(16).padStart(8, "0");
+
+  // SVG fitness curve
+  const svg = document.getElementById("rsi-svg");
+  const minF = 0.70, maxF = 1.00;
+  const pts = history.map((val, i) => {
+    const x = 40 + (history.length === 1 ? 300 : (i / (history.length - 1)) * 600);
+    const y = 115 - ((val - minF) / (maxF - minF)) * 90;
+    return [x, y, val];
+  });
+  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  svg.innerHTML = `<line x1="40" y1="25" x2="640" y2="25" stroke="#262c36" stroke-dasharray="3 3"/>
+    <line x1="40" y1="115" x2="640" y2="115" stroke="#262c36"/>
+    <path d="${d}" fill="none" stroke="#2dd4bf" stroke-width="2.4"/>
+    ${pts.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" fill="#2dd4bf"/>`).join("")}
+    <text x="40" y="18" fill="#949ead" font-family="monospace" font-size="10">Multi-objective fitness (0% FP invariant hard-enforced) · Best: ${best.toFixed(4)}</text>`;
+
+  let httpStatus = 200;
+  let status = "DRY_RUN_PROPOSAL";
+  let promoted = false;
+  let pillKind = "ok";
+  let govNote = "Proposal only (promote=false). No live parameters mutated.";
+
+  if (mode === "promote_unauth") {
+    httpStatus = 403;
+    status = "DENIED_BY_GOVERNANCE";
+    pillKind = "deny";
+    govNote = "BLOCKED: Promotion requires approved=True and valid Wegman-Carter MAC bound to RSI_PROMOTE:" + candHash;
+  } else if (mode === "promote_signed") {
+    status = "PROMOTED_WITH_WC_AUTH";
+    promoted = true;
+    govNote = `Authorized with single-use Wegman-Carter tag over F_{2^127-1} for 'RSI_PROMOTE:${candHash}'.`;
+  }
+
+  setPill("rsi-status", `HTTP ${httpStatus} · ${status}`, pillKind);
+  document.getElementById("rsi-meta").textContent = `hash=${candHash} · 0% FP invariant`;
+  document.getElementById("rsi-out").textContent = JSON.stringify({
+    http_status: httpStatus,
+    status,
+    promoted,
+    seed,
+    iterations: iters,
+    candidate_hash: candHash,
+    best_fitness: Number(best.toFixed(4)),
+    fitness_curve: history,
+    paninian_false_positive_rate: 0.0,
+    constitutional_violations: 0,
+    winning_mutable_config: {
+      int8_clip_percentile: clipPct,
+      binary_threshold: 0.0,
+      entailment_threshold: 0.25,
+      sutra_max_words: maxWords,
+      imagination_steps: 8,
+      imagination_temperature: 0.35
+    },
+    governance_receipt: govNote
+  }, null, 2);
+}
+
+["rsi-iters", "rsi-seed", "rsi-maxwords", "rsi-clip", "rsi-mode"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => runRSIDemo(false));
+  document.getElementById(id).addEventListener("change", () => runRSIDemo(false));
+});
+document.getElementById("rsi-run").addEventListener("click", () => runRSIDemo(false));
+document.getElementById("rsi-tamper").addEventListener("click", () => runRSIDemo(true));
+
+/* =========================================================================
+   Initialize all 6 panels on load
+   ========================================================================= */
+runVetoDemo();
+issueFreshNonceAndSign();
+executeITGov();
+runSambandhaDemo();
+runComputeRouter();
+runImagineDemo();
+runRSIDemo(false);
+</script>
+</body>
+</html>
