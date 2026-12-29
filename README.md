@@ -25,6 +25,7 @@
 | **`src/hsaa_human_control.py`** | Fail-closed `HumanControlGovernanceGuard` requiring explicit sign-off (`approved=False` default), HMAC-SHA256 operator token verification, leetspeak-normalized safety checks, and immediate kill-switch (`emergency_halt()`). |
 | **`src/hsaa_omni_root.py`** | Universal `OmniRoot` mesh promoting raw text, pre-extracted image OCR, and video-frame OCR into dynamic Pāṇinian Sūtras with `O(1)` cross-domain `omni_jump` pointers and `√dhātu` synthesis. |
 | **`src/hsaa_frontier_coprocessor.py`** | Human-governed `FrontierCoProcessorBridge` feeding verified `OmniRoot` packets to frontier models with `DeBERTa` NLI-verified write-back, Python AST code verification, single-pass perception caching, and scientific synthesis. |
+| **`src/hsaa_protocols.py`** | Pure-stdlib `@runtime_checkable` structural protocols (`NeuralEncoderProtocol`, `FrontierReasonerProtocol`, `LatentWorldModelProtocol`, `SymbolicVerifierProtocol`, `GovernanceKernelProtocol`), immutable `HSAAPluginRegistry` for swapping neural/world-model backends while locking core symbolic/governance invariants, and lightweight stdlib reference adapters. |
 | **`src/distill_pipeline.py`** | Cost-optimized `Qwen-2.5-7B` / `Llama-3-8B` batch extractor with frontier LLM escalation only on validation rejections. |
 | **`src/hsaa_api_server.py` & `app.py`** | FastAPI production microservice + 6-tab Gradio interactive browser explorer. |
 
