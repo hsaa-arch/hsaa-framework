@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>HSAA v6.1.0 — Neuro-Symbolic Pāṇinian Architecture Explorer</title>
 <meta name="description" content="Interactive browser explorer for hsaa-framework v6.1.0 featuring PaninianConstraintVeto, Wegman-Carter Information-Theoretic Governance, SambandhaPathFinder, MatrixComputeBypassRouter, JEPA LatentImaginationEngine, and BoundedRecursiveSelfImprover." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111317'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-size='18' font-weight='700' fill='%23d99b26'%3E%E2%88%9A%3C/text%3E%3C/svg%3E" />
 <style>
   :root {
     --bg: #111317;
@@ -346,6 +347,7 @@
 
   .check-row {
     display: flex;
+    justify-content: flex-start;
     align-items: center;
     gap: 8px;
     font-size: 12.5px;
@@ -357,7 +359,7 @@
     background: var(--bg);
     border: 1px solid var(--border);
   }
-  .check-row input { width: auto; accent-color: var(--amber); cursor: pointer; }
+  .check-row input { width: auto; flex-shrink: 0; accent-color: var(--amber); cursor: pointer; }
 
   .row-2 {
     display: grid;
@@ -638,22 +640,23 @@
   /* Constitution Grid */
   .const-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+    gap: 8px;
   }
   .const-item {
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    padding: 6px 10px;
+    padding: 7px 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     font-family: var(--font-mono);
     font-size: 11px;
   }
-  .const-item .c-key { color: var(--text-muted); }
-  .const-item .c-val { color: var(--green); font-weight: 600; }
+  .const-item .c-key { color: var(--text-muted); min-width: 0; overflow-wrap: anywhere; }
+  .const-item .c-val { color: var(--green); font-weight: 600; flex-shrink: 0; }
 
   /* Footer */
   footer {
@@ -808,14 +811,14 @@
         <div class="field">
           <label class="check-row" for="m1-veto-toggle">
             <input id="m1-veto-toggle" type="checkbox" checked />
-            Enforce <code>PaninianConstraintVeto</code> (recommended)
+            <span>Enforce <code>PaninianConstraintVeto</code> (recommended)</span>
           </label>
         </div>
 
         <div class="field">
           <label class="check-row" for="m1-revoke-toggle">
             <input id="m1-revoke-toggle" type="checkbox" />
-            Mark legacy shield node <code>s_legacy</code> as <code>REVOKED (नञ्-निषेध)</code>
+            <span>Mark legacy shield node <code>s_legacy</code> as <code>REVOKED (नञ्-निषेध)</code></span>
           </label>
         </div>
 
@@ -942,7 +945,7 @@
         <div class="kpi-row" id="m2-kpis"></div>
 
         <div class="panel">
-          <div class="panel-title">Live 𝔽<sub>2¹²⁷−1</sub> Cryptographic State</div>
+          <div class="panel-title"><span>Live 𝔽<sub>2¹²⁷−1</sub> Cryptographic State</span></div>
           <div class="kv-box" id="m2-crypto-state"></div>
         </div>
 
@@ -1115,7 +1118,7 @@
         <div class="kpi-row" id="m4-kpis"></div>
 
         <div class="panel">
-          <div class="panel-title">Log-Scale Complexity Curve: O(N³) vs O(N<sup>ω</sup>) vs O(N²) vs Symbolic Bypass</div>
+          <div class="panel-title"><span>Log-Scale Complexity Curve: O(N³) vs O(N<sup>ω</sup>) vs O(N²) vs Symbolic Bypass</span></div>
           <div class="viz-stage" id="m4-chart"></div>
           <div class="viz-legend">
             <span><i class="leg-dot" style="background:var(--red);"></i>Classical O(N³)</span>
@@ -3047,6 +3050,15 @@
     }
     rsiActiveConfig = { ...rsiLastWinner.config };
     rsiPromotionCount++;
+    const promotedRep = evaluateRsiCandidate(rsiActiveConfig);
+    setKpis("m6-kpis", [
+      { label: "Baseline Fit", value: promotedRep.fitness.toFixed(4), cls: "" },
+      { label: "Winner Fit", value: promotedRep.fitness.toFixed(4), cls: "ok" },
+      { label: "Comp Ratio", value: `${promotedRep.compression_ratio}×`, cls: "blue" },
+      { label: "Fidelity", value: promotedRep.quantization_fidelity.toFixed(3), cls: "ok" },
+      { label: "Veto FP Rate", value: `${(promotedRep.veto_false_positive_rate * 100).toFixed(1)}%`, cls: "ok" },
+      { label: "Promotions", value: String(rsiPromotionCount), cls: "amber" },
+    ]);
     renderM6Diff(rsiLastWinner.config);
     renderM2State({ event: "RSI_PROMOTED", action, nonce, tag });
     setStatus("m6-status", "ok", 200, `PROMOTED via single-use Wegman–Carter signature · Promotions = ${rsiPromotionCount}`);
