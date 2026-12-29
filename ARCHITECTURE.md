@@ -3,10 +3,10 @@
 ## 1. Two-Tier Asymmetric Pipeline
 1. **Tier-0 Disposable Vector Cache (`all-MiniLM-L6-v2` / Quantized):** Indexes compact sub-16-word Pāṇinian Sūtras (`√dhātu + pratyaya + [kāraka]`) using `4×` Int8 or `32×` 1-bit Binary quantization.
 2. **PaninianConstraintVeto Gate:** Deterministic symbolic check verifying `√dhātu` and `kāraka` alignment between query intent and candidate nodes before retrieval is permitted.
-3. **SQLite WAL Symbolic Core (`HSAAVault`):** Primary-key `O(1)` `zoom()` expansion (`0.543 µs`) retrieving full Tier-1 (`Vṛtti`) and Tier-2 (`Bhāṣya`) payloads without vector index bloat.
+3. **SQLite WAL Symbolic Core (`HSAAVault`):** Primary-key `O(1)` `zoom()` expansion (`10.204 µs` median, 6-domain reference run in `benchmarks/results.json`) retrieving full Tier-1 (`Vṛtti`) and Tier-2 (`Bhāṣya`) payloads without vector index bloat.
 
 ### Theoretical Motivation: Deterministic $O(1)$ Lookups vs. Dynamic Writes
-* **Separating Dynamic Ingest from Deterministic $O(1)$ Zoom:** Deterministic linear-memory dictionaries cannot simultaneously guarantee $O(1)$ lookups and $O(1)$ dynamic updates without randomness. HSAA isolates dynamic, randomized/sharded ingestion in Tier-0 (`HybridMemoryRouter` / `ShardedKVStore`) while keeping Tier-1 (`SQLite WAL` Sūtra trees) optimized for deterministic `0.543 µs` $O(1)$ hook lookups.
+* **Separating Dynamic Ingest from Deterministic $O(1)$ Zoom:** Deterministic linear-memory dictionaries cannot simultaneously guarantee $O(1)$ lookups and $O(1)$ dynamic updates without randomness. HSAA isolates dynamic, randomized/sharded ingestion in Tier-0 (`HybridMemoryRouter` / `ShardedKVStore`) while keeping Tier-1 (`SQLite WAL` Sūtra trees) optimized for deterministic $O(1)$ (`10.204 µs` median reference run) hook lookups.
   
 ## 2. Explicit Architectural Boundaries
 * **Perception Adapter Boundary:** `OmniRoot` accepts pre-extracted OCR/vision text and URIs, delegating heavy OCR/video decoding to upstream adapters so core installs remain lightweight.

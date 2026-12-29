@@ -1,0 +1,57 @@
+name: Sync Hugging Face Space
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - docs/hf_space_index.html
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-hf-space
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Push docs/hf_space_index.html to hsaa-arch/hsaa-explorer
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_SPACE_ID: hsaa-arch/hsaa-explorer
+    steps:
+      - name: Skip when HF_TOKEN is not configured
+        if: env.HF_TOKEN == ''
+        run: echo "::notice title=HF Space sync skipped::secrets.HF_TOKEN is not set; skipping Hugging Face Space sync."
+
+      - uses: actions/checkout@v7
+        if: env.HF_TOKEN != ''
+
+      - uses: actions/setup-python@v7
+        if: env.HF_TOKEN != ''
+        with:
+          python-version: "3.11"
+
+      - name: Install huggingface_hub
+        if: env.HF_TOKEN != ''
+        run: pip install "huggingface_hub>=0.24"
+
+      - name: Upload index.html to the Space
+        if: env.HF_TOKEN != ''
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          sha = os.environ.get("GITHUB_SHA", "")[:7]
+          info = HfApi(token=os.environ["HF_TOKEN"]).upload_file(
+              path_or_fileobj="docs/hf_space_index.html",
+              path_in_repo="index.html",
+              repo_id=os.environ["HF_SPACE_ID"],
+              repo_type="space",
+              commit_message=f"Sync index.html from hsaa-framework@{sha}",
+          )
+          print(f"Synced docs/hf_space_index.html -> {os.environ['HF_SPACE_ID']}/index.html: {info}")
+          PY

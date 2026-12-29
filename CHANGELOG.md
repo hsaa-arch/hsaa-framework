@@ -3,6 +3,17 @@
 All notable changes to **`hsaa-framework`** are documented in this file.
 
 ## [Unreleased]
+### Added
+* **Deterministic 6-Domain Benchmark (`benchmarks/run_benchmark.py --suite six-domain`, `data/hsaa_6domain_benchmark.json`):** Measures index storage, embedding tokens, context payload, cross-domain false positives (with and without `PaninianConstraintVeto`) and median `vault.zoom` latency over 6 domains / 24 Tier-1 sections. `make bench` now runs the 3-record CI smoke suite and the 6-domain suite; `make bench-record` writes `benchmarks/results.json`.
+* **Benchmark Parity Tests (`tests/test_benchmark_parity.py`):** Fail CI when deterministic metrics drift from `benchmarks/results.json` or when README.md / `docs/hf_space_index.html` headline numbers stop matching it.
+* **Hugging Face Space Sync (`.github/workflows/sync-hf-space.yml`):** Pushes `docs/hf_space_index.html` to `index.html` on `hsaa-arch/hsaa-explorer` via `huggingface_hub` on `main` pushes that modify it; skips cleanly when `secrets.HF_TOKEN` is unset.
+
+### Changed
+* **Benchmark Headlines:** README.md, ARCHITECTURE.md, `docs/HSAA_Whitepaper.md` and `docs/hf_space_index.html` now quote measured output (`-91.25%` storage, `-92.04%` tokens, `-65.88%` context, `10.204 µs` median zoom, `83.33% → 64.71%` cross-domain false positives on 6 domains; `-86.69%` storage on the CI smoke suite), replacing the unreproducible `93.27%` / `0.543 µs` / `100% → 0%` figures.
+* **Terminology:** Replaced "Post-P=NP" with "Information-Theoretic (P vs NP-Independent)" in `docs/hf_space_index.html`.
+
+### Fixed
+* **HF Space Escaping:** Graph labels, zoom-chain IDs, chart labels and verdicts are now passed through `escapeHtml(...)` (which now also escapes quotes) before entering `innerHTML`/SVG markup.
 
 ## [`v6.1.0`] — 2026-12-29
 ### Added
