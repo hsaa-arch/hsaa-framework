@@ -3,10 +3,15 @@
 All notable changes to **`hsaa-framework`** are documented in this file.
 
 ## [Unreleased]
+
+## [`v6.1.1`] — 2027-01-02
 ### Fixed
+* **Hyperscale Bytes Bitwise & RRF Score Sorting (`src/hsaa_hyperscale.py`, PR #29):** Fixed `TypeError` in `QuantizedHybridRRFIndex` when computing sign parity from a SHA-256 `bytes` digest (`h[-1] & 1` instead of `h & 1`), and fixed dense/BM25 rank sorting and fused RRF sorting to key on score (`lambda x: x[1]`) instead of tuple order.
+* **Temporal Bridges & Graph Traversal (`src/hsaa_hyperscale.py`, `src/hsaa_api_server.py`, PR #30):** Initialized `TemporalVersionManager.bridges`, added `link_bridge()`, handled `effective_ts=0` / `at_ts=0` cleanly, added bounded BFS `SambandhaBridgeGraph.traverse_bridges()` with cycle detection and optional `shared_entity`/KV lookup metadata, and aligned `/hyperscale/bridge` and `/hyperscale/query` call sites.
 * **Binary Vector Quantization (`src/hsaa_batch_quantizer.py`):** `BinaryHammingQuantizer` now uses a strict sign threshold (`bit = vec > 0`), so zero components no longer map to `1` and the non-negative Tier-0 embeddings no longer collapse to all-ones (`ffffffff`). Added `unpack(bits, dim)` and `hamming_distance(a, b, dim)`; Hamming distance and similarity now count only the real `dim` bits (no padding inflation) and reject mismatched lengths. `vector_cache` stores `binary_dim`, and `get_quantized_vector` returns `dim` and unpacked `sign_bits`.
 * **Deterministic Hashing (`src/hsaa_hashing.py`, `src/hsaa_prototype.py`):** `DisposableVectorIndex._embed` now buckets tokens with a BLAKE2b digest instead of Python's salted `hash()`, so embeddings and persisted quantized vectors are identical across processes and `PYTHONHASHSEED` values. `BatchSutraIngestor` stamps every record with a canonical SHA-256 `content_hash` (sorted-key compact JSON, pipeline tags excluded), returned as `content_hashes` and stored in `nodes` and `vector_cache`.
 * **Thread-Safe Batch Ingest (`src/hsaa_batch_ingest.py`, `src/hsaa_prototype.py`):** `HSAAVault` now owns a `threading.RLock` guarding its shared `check_same_thread=False` connection (`busy_timeout=5000`). `BatchSutraIngestor.ingest_batch` runs `BEGIN IMMEDIATE`…`COMMIT` and the post-commit cache updates under that lock, refuses to nest transactions, and every `HSAAVault` write now starts with `BEGIN IMMEDIATE`, so other connections wait on `busy_timeout` instead of failing with `database is locked`. `DisposableVectorIndex.add_node` / `search` / `rebuild` take the same lock.
+* **HF Space Escaping (`docs/hf_space_index.html`, PR #22):** Graph labels, zoom-chain IDs, chart labels and verdicts are now passed through `escapeHtml(...)` (which now also escapes quotes) before entering `innerHTML`/SVG markup.
 
 ### Added
 * **Deterministic 6-Domain Benchmark (`benchmarks/run_benchmark.py --suite six-domain`, `data/hsaa_6domain_benchmark.json`):** Measures index storage, embedding tokens, context payload, cross-domain false positives (with and without `PaninianConstraintVeto`) and median `vault.zoom` latency over 6 domains / 24 Tier-1 sections. `make bench` now runs the 3-record CI smoke suite and the 6-domain suite; `make bench-record` writes `benchmarks/results.json`.
@@ -16,9 +21,6 @@ All notable changes to **`hsaa-framework`** are documented in this file.
 ### Changed
 * **Benchmark Headlines:** README.md, ARCHITECTURE.md, `docs/HSAA_Whitepaper.md` and `docs/hf_space_index.html` now quote measured output (`-91.25%` storage, `-92.04%` tokens, `-65.88%` context, `10.204 µs` median zoom, `83.33% → 64.71%` cross-domain false positives on 6 domains; `-86.69%` storage on the CI smoke suite), replacing the unreproducible `93.27%` / `0.543 µs` / `100% → 0%` figures.
 * **Terminology:** Replaced "Post-P=NP" with "Information-Theoretic (P vs NP-Independent)" in `docs/hf_space_index.html`.
-
-### Fixed
-* **HF Space Escaping:** Graph labels, zoom-chain IDs, chart labels and verdicts are now passed through `escapeHtml(...)` (which now also escapes quotes) before entering `innerHTML`/SVG markup.
 
 ## [`v6.1.0`] — 2026-12-29
 ### Added
