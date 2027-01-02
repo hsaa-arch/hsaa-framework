@@ -138,7 +138,7 @@ class QuantizedHybridRRFIndex:
         vec = [0.0] * self.dim
         for tok in re.findall(r"[a-z0-9_-]+", text.lower()):
             h = hashlib.sha256(tok.encode("utf-8")).digest()
-            vec[int.from_bytes(h[:4], "big") % self.dim] += 1.0 if (h & 1) == 0 else -1.0
+            vec[int.from_bytes(h[:4], "big") % self.dim] += 1.0 if (h[-1] & 1) == 0 else -1.0
         norm = math.sqrt(sum(v * v for v in vec)) or 1.0
         return [max(-127, min(127, int(round((v / norm) * 127)))) for v in vec]
 
@@ -170,14 +170,14 @@ class QuantizedHybridRRFIndex:
             )
             bm25_scores.append((nid, b_sc))
 
-        dense_rank = {nid: r + 1 for r, (nid, _) in enumerate(sorted(dense_scores, key=lambda x: x, reverse=True))}
-        bm25_rank = {nid: r + 1 for r, (nid, _) in enumerate(sorted(bm25_scores, key=lambda x: x, reverse=True))}
+        dense_rank = {nid: r + 1 for r, (nid, _) in enumerate(sorted(dense_scores, key=lambda x: x[1], reverse=True))}
+        bm25_rank = {nid: r + 1 for r, (nid, _) in enumerate(sorted(bm25_scores, key=lambda x: x[1], reverse=True))}
 
         fused = []
         for nid in dense_rank:
             rrf = (1.0 / (self.rrf_k + dense_rank[nid])) + (1.0 / (self.rrf_k + bm25_rank[nid]))
             fused.append((nid, round(rrf, 5)))
-        fused.sort(key=lambda x: x, reverse=True)
+        fused.sort(key=lambda x: x[1], reverse=True)
         return fused[:top_k]
         
 class SambandhaBridgeGraph:
