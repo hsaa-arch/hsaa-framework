@@ -4,7 +4,7 @@ import math
 import re
 import sqlite3
 import time
-from collections import Counter
+from collections import Counter, deque
 from typing import Dict, List, Any, Tuple, Optional, Protocol
 
 
@@ -92,11 +92,23 @@ class ShardedKVStore:
 class TemporalVersionManager:
     """Tracks valid-time windows and superseding chains so agents always retrieve current truth."""
 
-    def __init__(self, store: ShardedKVStore):
+    def __init__(self, store: ShardedKVStore, bridges: Optional[Dict[str, List[Dict[str, Any]]]] = None):
         self.store = store
+        self.bridges: Dict[str, List[Dict[str, Any]]] = {} if bridges is None else bridges
+
+    def link_bridge(
+        self,
+        from_node_id: str,
+        to_node_id: str,
+        relation: str = "sambandha",
+        **metadata: Any,
+    ) -> List[Dict[str, Any]]:
+        edge: Dict[str, Any] = {"target_node_id": to_node_id, "relation": relation, **metadata}
+        self.bridges.setdefault(from_node_id, []).append(edge)
+        return self.bridges[from_node_id]
 
     def supersede(self, old_node_id: str, new_node: Dict[str, Any], effective_ts: Optional[float] = None) -> Dict[str, Any]:
-        now = effective_ts or time.time()
+        now = effective_ts if effective_ts is not None else time.time()
         old = self.store.get(old_node_id)
         if old:
             old["valid_until"] = now
@@ -110,18 +122,19 @@ class TemporalVersionManager:
 
     @staticmethod
     def is_active(node: Dict[str, Any], at_ts: Optional[float] = None) -> bool:
-        t = at_ts or time.time()
+        t = at_ts if at_ts is not None else time.time()
         v_from = node.get("valid_from", 0.0)
         v_until = node.get("valid_until")
         return v_from <= t and (v_until is None or t < v_until)
 
     def get_active_bridges(self, node_id: str, at_ts: Optional[float] = None) -> List[Dict[str, Any]]:
-        t = at_ts or time.time()
-        return [
-            {**b, "target_node": self.store.get(b["target_node_id"])}
-            for b in self.bridges.get(node_id, [])
-            if self.store.get(b["target_node_id"]) and self.is_active(self.store.get(b["target_node_id"]), t)
-        ]
+        t = at_ts if at_ts is not None else time.time()
+        active: List[Dict[str, Any]] = []
+        for b in self.bridges.get(node_id, []):
+            target = self.store.get(b["target_node_id"])
+            if target and self.is_active(target, t):
+                active.append({**b, "target_node": target})
+        return active
         
 
 class QuantizedHybridRRFIndex:
@@ -186,10 +199,59 @@ class SambandhaBridgeGraph:
     def __init__(self):
         self.edges: Dict[str, List[Dict[str, str]]] = {}
 
-    def link(self, from_node_id: str, to_node_id: str, relation: str = "sambandha") -> List[Dict[str, str]]:
-        self.edges.setdefault(from_node_id, []).append({"target_node_id": to_node_id, "relation": relation})
+    def link(
+        self,
+        from_node_id: str,
+        to_node_id: str,
+        relation: str = "sambandha",
+        shared_entity: Optional[str] = None,
+    ) -> List[Dict[str, str]]:
+        edge: Dict[str, str] = {"target_node_id": to_node_id, "relation": relation}
+        if shared_entity is not None:
+            edge["shared_entity"] = shared_entity
+        self.edges.setdefault(from_node_id, []).append(edge)
         return self.edges[from_node_id]
 
     def get_bridges(self, node_id: str) -> List[Dict[str, str]]:
         return self.edges.get(node_id, [])
+
+    def traverse_bridges(
+        self,
+        start_node_id: str,
+        max_hops: int = 3,
+        store: Optional[ShardedKVStore] = None,
+    ) -> List[Dict[str, Any]]:
+        """Bounded breadth-first traversal over sambandha bridges with cycle detection."""
+        if max_hops < 0:
+            raise ValueError("max_hops must be non-negative.")
+        if max_hops == 0:
+            return []
+
+        results: List[Dict[str, Any]] = []
+        visited = {start_node_id}
+        queue: deque = deque([(start_node_id, 0, [start_node_id])])
+        while queue:
+            curr_id, depth, path = queue.popleft()
+            if depth >= max_hops:
+                continue
+            for edge in self.edges.get(curr_id, []):
+                target_id = edge["target_node_id"]
+                if target_id in visited:
+                    continue
+                visited.add(target_id)
+                hop_path = path + [target_id]
+                entry: Dict[str, Any] = {
+                    "from_node_id": curr_id,
+                    "target_node_id": target_id,
+                    "relation": edge.get("relation", "sambandha"),
+                    "hop": depth + 1,
+                    "path": hop_path,
+                }
+                if "shared_entity" in edge:
+                    entry["shared_entity"] = edge["shared_entity"]
+                if store is not None:
+                    entry["target_node"] = store.get(target_id)
+                results.append(entry)
+                queue.append((target_id, depth + 1, hop_path))
+        return results
         
