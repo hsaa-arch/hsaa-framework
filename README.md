@@ -1,16 +1,16 @@
-# Hierarchical Semantic Asymmetric Architecture (HSAA) — `v6.1.0`
+# Hierarchical Semantic Asymmetric Architecture (HSAA) — `v6.1.1`
 [![HSAA CI](https://github.com/hsaa-arch/hsaa-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/hsaa-arch/hsaa-framework/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v6.1.0-brightgreen)](https://github.com/hsaa-arch/hsaa-framework/releases/tag/v6.1.0)
+[![Release](https://img.shields.io/badge/Release-v6.1.1-brightgreen)](https://github.com/hsaa-arch/hsaa-framework/releases/tag/v6.1.1)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Live Demo](https://img.shields.io🤗%20Live%20Demo-hsaa--explorer-yellow)](https://huggingface.co/spaces/hsaa-arch/hsaa-explorer)
 
-**License:** Apache-2.0 | **Python:** 3.10+ | **Release:** `v6.1.0` | **Verification:** `DeBERTa-v3-small` Cross-Encoder NLI (`EntailmentGuard`)
+**License:** Apache-2.0 | **Python:** 3.10+ | **Release:** `v6.1.1` | **Verification:** `DeBERTa-v3-small` Cross-Encoder NLI (`EntailmentGuard`)
 
 **HSAA** is a neuro-symbolic, zero-hallucination AI memory and multi-domain reasoning engine modeled on **Pāṇini's *Aṣṭādhyāyī*** (Sūtra → Vṛtti → Bhāṣya). Instead of stuffing massive vector databases with raw documents or media, HSAA distills knowledge into a persistent **SQLite WAL / Sharded KV Symbolic Core** and indexes only `< 16`-word Tier-0 *Sūtra* seeds inside a **Disposable Vector Cache** (`all-MiniLM-L6-v2` + `FAISS` HNSW + `int8`/1-bit quantization).
 
 ---
 
-## Core Architecture & `v6.1.0` Modules
+## Core Architecture & `v6.1.1` Modules
 
 | Module | Role & Capabilities |
 | :--- | :--- |
@@ -72,7 +72,7 @@ make bench   # 3-record smoke + deterministic 6-domain suite
 @software{hsaa_framework_2026,
   author       = {HSAA Architecture Contributors},
   title        = {HSAA: Hierarchical Semantic Asymmetric Architecture for Zero-Hallucination Neuro-Symbolic Memory},
-  version      = {6.1.0},
+  version      = {6.1.1},
   year         = {2026},
   url          = {github.com/hsaa-arch/hsaa-framework},
   license      = {Apache-2.0}
