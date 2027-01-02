@@ -77,8 +77,13 @@ def hyperscale_supersede(payload: SupersedePayload):
 
 @app.post("/hyperscale/bridge")
 def hyperscale_bridge(payload: BridgePayload):
-    bridge_graph.link(payload.from_node_id, payload.relation, payload.to_node_id, payload.shared_entity)
-    return {"linked": True, "bridges": bridge_graph.traverse_bridges(payload.from_node_id, sharded_store)}
+    bridge_graph.link(
+        payload.from_node_id,
+        payload.to_node_id,
+        relation=payload.relation,
+        shared_entity=payload.shared_entity,
+    )
+    return {"linked": True, "bridges": bridge_graph.traverse_bridges(payload.from_node_id, store=sharded_store)}
 
 
 @app.get("/hyperscale/query")
@@ -91,7 +96,7 @@ def hyperscale_query(q: str, top_k: int = 3):
                 "node_id": nid,
                 "rrf_score": sc,
                 "node": sharded_store.get(nid),
-                "cross_tree_bridges": bridge_graph.traverse_bridges(nid, sharded_store),
+                "cross_tree_bridges": bridge_graph.traverse_bridges(nid, store=sharded_store),
             }
             for nid, sc in hits
         ],

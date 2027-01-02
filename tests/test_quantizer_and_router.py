@@ -121,3 +121,127 @@ def test_quantized_hybrid_rrf_wal_sharded_and_bridges(tmp_path):
     assert hits[0][0] == "a_radiation"
     assert bridges.get_bridges("a_radiation") == [{"target_node_id": "b_thermal", "relation": "mitigates_with"}]
 
+
+def test_temporal_version_manager_active_bridges():
+    from src.hsaa_hyperscale import ShardedKVStore, TemporalVersionManager
+
+    store = ShardedKVStore(num_shards=4)
+    tm = TemporalVersionManager(store)
+
+    # Fresh manager must have initialized self.bridges and never raise AttributeError
+    assert tm.bridges == {}
+    assert tm.get_active_bridges("missing_node", at_ts=100.0) == []
+
+    store.put({"node_id": "origin", "dhatu_root": "√rakṣ (to protect / preserve)", "valid_from": 10.0, "valid_until": None})
+    store.put({"node_id": "old_target", "dhatu_root": "√rakṣ (to protect / preserve)", "valid_from": 10.0, "valid_until": None})
+    store.put({"node_id": "live_target", "dhatu_root": "√rakṣ (to protect / preserve)", "valid_from": 10.0, "valid_until": None})
+
+    tm.link_bridge("origin", "old_target", relation="legacy_dep")
+    tm.link_bridge("origin", "live_target", relation="active_dep", shared_entity="habitat")
+    tm.link_bridge("origin", "dangling_target", relation="broken_dep")
+
+    # Supersede old_target at t=50.0; before t=50.0 both targets are active, after only live_target
+    tm.supersede("old_target", {"node_id": "new_target", "dhatu_root": "√rakṣ (to protect / preserve)"}, effective_ts=50.0)
+
+    before = tm.get_active_bridges("origin", at_ts=40.0)
+    assert [b["target_node_id"] for b in before] == ["old_target", "live_target"]
+
+    after = tm.get_active_bridges("origin", at_ts=60.0)
+    assert [b["target_node_id"] for b in after] == ["live_target"]
+    assert after[0]["shared_entity"] == "habitat"
+    assert after[0]["target_node"]["node_id"] == "live_target"
+
+    # Explicit initial bridges dict is respected cleanly
+    preseeded = TemporalVersionManager(store, bridges={"origin": [{"target_node_id": "new_target", "relation": "upgraded"}]})
+    assert [b["target_node_id"] for b in preseeded.get_active_bridges("origin", at_ts=60.0)] == ["new_target"]
+
+
+def test_sambandha_bridge_graph_traverse_bridges():
+    import pytest
+    from src.hsaa_hyperscale import ShardedKVStore, SambandhaBridgeGraph
+
+    store = ShardedKVStore(num_shards=4)
+    for nid in ("n0", "n1", "n2", "n3"):
+        store.put({"node_id": nid, "dhatu_root": "√rakṣ (to protect / preserve)", "literal_meaning": f"node {nid}"})
+
+    graph = SambandhaBridgeGraph()
+    graph.link("n0", "n0", relation="self_loop")
+    graph.link("n0", "n1", relation="step1", shared_entity="shield")
+    graph.link("n1", "n2", relation="step2")
+    graph.link("n2", "n3", relation="step3")
+    graph.link("n2", "n0", relation="back_edge_cycle")
+
+    with pytest.raises(ValueError, match="max_hops"):
+        graph.traverse_bridges("n0", max_hops=-1)
+
+    assert graph.traverse_bridges("n0", max_hops=0) == []
+    assert graph.traverse_bridges("unknown", max_hops=3) == []
+
+    # Respects max_hops=2 and terminates cleanly despite self-loop & back-edge cycle
+    two_hops = graph.traverse_bridges("n0", max_hops=2)
+    assert [e["target_node_id"] for e in two_hops] == ["n1", "n2"]
+    assert two_hops[0]["hop"] == 1
+    assert two_hops[0]["shared_entity"] == "shield"
+    assert two_hops[1]["hop"] == 2
+    assert two_hops[1]["path"] == ["n0", "n1", "n2"]
+
+    # Default max_hops=3 includes n3 and enriches target_node when store is provided
+    three_hops = graph.traverse_bridges("n0", store=store)
+    assert [e["target_node_id"] for e in three_hops] == ["n1", "n2", "n3"]
+    assert three_hops[2]["target_node"]["node_id"] == "n3"
+
+
+def test_hyperscale_bridge_and_query_fastapi_endpoints(monkeypatch):
+    from fastapi.testclient import TestClient
+    from src import hsaa_api_server
+    from src.hsaa_hyperscale import ShardedKVStore, SambandhaBridgeGraph, QuantizedHybridRRFIndex
+
+    fresh_vault = HSAAVault(":memory:")
+    fresh_vec = DisposableVectorIndex(fresh_vault)
+    fresh_store = ShardedKVStore(num_shards=4)
+    fresh_graph = SambandhaBridgeGraph()
+    fresh_rrf = QuantizedHybridRRFIndex(dim=64)
+
+    monkeypatch.setattr(hsaa_api_server, "vault", fresh_vault)
+    monkeypatch.setattr(hsaa_api_server, "vec_index", fresh_vec)
+    monkeypatch.setattr(hsaa_api_server, "sharded_store", fresh_store)
+    monkeypatch.setattr(hsaa_api_server, "bridge_graph", fresh_graph)
+    monkeypatch.setattr(hsaa_api_server, "rrf_index", fresh_rrf)
+
+    client = TestClient(hsaa_api_server.app)
+    root = "√rakṣ (to protect / preserve)"
+    sutra_a = DhatuOntology.synthesize_paninian_sutra(root, "shield", "Thermal shield protects crew")["sanskrit_sutra"]
+    sutra_b = DhatuOntology.synthesize_paninian_sutra(root, "airlock", "Airlock seal preserves cabin pressure")["sanskrit_sutra"]
+
+    ingest_res = client.post(
+        "/ingest",
+        json={
+            "nodes": [
+                {"node_id": "n_a", "tier": 0, "dhatu_root": root, "sanskrit_sutra": sutra_a, "literal_meaning": "Thermal shield protects crew", "hooks": []},
+                {"node_id": "n_b", "tier": 0, "dhatu_root": root, "sanskrit_sutra": sutra_b, "literal_meaning": "Airlock seal preserves cabin pressure", "hooks": []},
+            ]
+        },
+    )
+    assert ingest_res.status_code == 200
+    assert set(ingest_res.json()["accepted"]) == {"n_a", "n_b"}
+
+    bridge_res = client.post(
+        "/hyperscale/bridge",
+        json={"from_node_id": "n_a", "relation": "protects", "to_node_id": "n_b", "shared_entity": "habitat"},
+    )
+    assert bridge_res.status_code == 200
+    body = bridge_res.json()
+    assert body["linked"] is True
+    assert len(body["bridges"]) == 1
+    assert body["bridges"][0]["target_node_id"] == "n_b"
+    assert body["bridges"][0]["relation"] == "protects"
+    assert body["bridges"][0]["shared_entity"] == "habitat"
+    assert body["bridges"][0]["target_node"]["node_id"] == "n_b"
+
+    query_res = client.get("/hyperscale/query", params={"q": "Thermal shield protects crew", "top_k": 2})
+    assert query_res.status_code == 200
+    matches = query_res.json()["matches"]
+    assert matches[0]["node_id"] == "n_a"
+    assert matches[0]["cross_tree_bridges"][0]["target_node_id"] == "n_b"
+
+
